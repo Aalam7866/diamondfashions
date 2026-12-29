@@ -4,7 +4,7 @@ They live away from diamondfashions.in so phones install them as apps separate f
 import os, re, shutil, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DST = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/aalam7866.github.io'
-FILES = ['index.html', 'mp4-muxer.min.js', 'manifest.webmanifest', 'sw.js', 'icon-96.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
+FILES = ['index.html', 'mp4-muxer.min.js', 'aac-encoder.min.js', 'manifest.webmanifest', 'sw.js', 'icon-96.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
          'music-wedding.mp3', 'music-sitar.mp3', 'music-romantic.mp3', 'music-happy.mp3', 'music-cool.mp3']  # music files: only the admin has them
 for app in ['admin', 'rider', 'karigar']:
     os.makedirs(os.path.join(DST, app), exist_ok=True)

@@ -2084,6 +2084,7 @@ function postProduct0(p, kind, capIn){
 /* ---------- Reels Instagram refused: tried again by itself (10, 20, 40 min … up to about a day), then the photos go as a carousel ---------- */
 function reelQueueSet(fn){ return metaRef().get().then(function(s){ var q = fn(((s.exists && s.data().reelQueue) || []).slice()); return metaRef().set({reelQueue:q.slice(-10)}, {merge:true}); }).catch(function(){}); }
 function reelQueueAdd(job){ return reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== job.fbVid; }).concat([job]); }); }
+var REEL_FILES = {}; // Facebook video id -> our own file, while this page stays open
 var reelBusy = false, REEL_WAIT = [10, 20, 40, 60, 120, 240, 480];
 function reelRetry(force){
   if (reelBusy || !meta || !meta.pageToken || !meta.igId || meta.ig === false) return Promise.resolve();
@@ -2091,7 +2092,7 @@ function reelRetry(force){
   if (!job) return Promise.resolve();
   reelBusy = true;
   var p = products.filter(function(x){ return x.id === job.pid; })[0] || {id:job.pid, code:job.code, name:job.name, photos:[]};
-  return igReel(p, job.kind, null, job.fbVid, job.cap, true).then(function(id){
+  return igReel(p, job.kind, REEL_FILES[job.fbVid] || null, job.fbVid, job.cap, true).then(function(id){
     toast('🎬 ' + (job.name || job.code) + SL(' की Reel Instagram पर पोस्ट हो गई',' Reel posted on Instagram'));
     socialLog({at:now(), code:job.code, name:job.name, kind:job.kind, video:true, ig:id, ok:true, err:SL('Instagram ने Reel ' + ((job.tries||0) + 2) + 'वीं कोशिश में ली','Instagram took the Reel on try ' + ((job.tries||0) + 2))});
     return reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== job.fbVid; }); });
@@ -2104,6 +2105,18 @@ function reelRetry(force){
     }
     return reelQueueSet(function(q){ return q.map(function(x){ return x.fbVid === job.fbVid ? Object.assign({}, x, {tries:tries, err:err, next:new Date(Date.now() + REEL_WAIT[tries - 1] * 60000).toISOString()}) : x; }); });
   }).then(function(){ reelBusy = false; }, function(){ reelBusy = false; });
+}
+/* one waiting Reel, sent now with the video file at hand; the queue is checked first so it can never go twice */
+function reelSendNow(p, kind, vid, fbVid, cap){
+  if (reelBusy) return Promise.reject(new Error(SL('Reel अभी अपने-आप भेजी जा रही है, 2 मिनट बाद देखें','The Reel is being sent right now, look again in 2 minutes')));
+  reelBusy = true;
+  return metaRef().get().then(function(s){
+    if (!((s.exists && s.data().reelQueue) || []).some(function(x){ return x.fbVid === fbVid; })) throw new Error(SL('यह Reel अब बाक़ी नहीं है (पहले ही चली गई या छोड़ दी गई)','This Reel is no longer waiting (already sent, or dropped)'));
+    return reelQueueSet(function(q){ return q.map(function(x){ return x.fbVid === fbVid ? Object.assign({}, x, {next:new Date(Date.now() + 20*60000).toISOString()}) : x; }); });
+  }).then(function(){ return igReel(p, kind, vid, fbVid, cap); }).then(function(id){
+    socialLog({at:now(), code:p.code, name:p.name, kind:kind, video:true, ig:id, ok:true});
+    return reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== fbVid; }); }).then(function(){ return id; });
+  }).then(function(id){ reelBusy = false; return id; }, function(e){ reelBusy = false; throw e; });
 }
 setInterval(function(){ try { reelRetry(); } catch(e){} }, 120000);
 function socialWatch(){
@@ -2437,6 +2450,19 @@ function loadMuxer(){
   if (!muxerP) muxerP = new Promise(function(res, rej){ var s = document.createElement('script'); s.src = MUXER_URL; s.onload = function(){ window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); }; s.onerror = function(){ muxerP = null; rej(new Error('muxer')); }; document.head.appendChild(s); });
   return muxerP;
 }
+/* Browsers without an AAC encoder (Chrome on Linux, some phones and PCs) made Opus sound, which Instagram refuses.
+   There the sound is made with a bundled AAC encoder (loaded only when needed). */
+var aacP = null;
+function loadAac(){
+  if (window.DFAac) return Promise.resolve(window.DFAac);
+  if (!aacP) aacP = new Promise(function(res, rej){ var s = document.createElement('script'); s.src = 'aac-encoder.min.js'; s.onload = function(){ window.DFAac ? res(window.DFAac) : rej(new Error('aac')); }; s.onerror = function(){ aacP = null; rej(new Error('aac')); }; document.head.appendChild(s); });
+  return aacP;
+}
+function softAac(abuf, total){ // AAC packets of the first "total" seconds
+  return loadAac().then(function(A){ var SR = abuf.sampleRate, len = Math.min(abuf.length, Math.round(total * SR)), cut = new AudioBuffer({length:len, numberOfChannels:2, sampleRate:SR});
+    for (var k = 0; k < 2; k++) cut.copyToChannel(abuf.getChannelData(Math.min(k, abuf.numberOfChannels - 1)).subarray(0, len), k);
+    return A.encode(cut, 128000); }).then(function(l){ if (!l || !l.length) throw new Error('aac'); var m = l[0].meta; l = l.filter(function(x){ return x.ts >= 0; }); l[0].meta = l[0].meta || m; return l; }); // the encoder's lead-in packet starts before 0: left out
+}
 function wcOk(){ return !!(window.VideoEncoder && window.VideoFrame && window.OfflineAudioContext); }
 function pickVideoCfg(W, H, br){
   var list = ['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42001f'].map(function(c){ return {codec:c, width:W, height:H, bitrate:br, framerate:30, avc:{format:'avc'}}; });
@@ -2469,13 +2495,17 @@ function encodeMp4(c, total, frame, onProgress, br){
     var M = r[0], vcfg = r[1], acfg = r[2];
     if (!vcfg) throw new Error('no-h264');
     return renderAudio(total).then(function(abuf){
-      var muxer = new M.Muxer({target:new M.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS},
+      if (acfg && acfg.codec === 'mp4a.40.2') return [abuf, null];
+      return softAac(abuf, total).then(function(l){ acfg = {codec:'mp4a.40.2'}; return [abuf, l]; }, function(e){ try { console.warn('AAC encoder not loaded', e); } catch(x){} return [abuf, null]; });
+    }).then(function(au){
+      var abuf = au[0], soft = au[1], muxer = new M.Muxer({target:new M.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS},
         audio: acfg ? {codec: acfg.codec === 'opus' ? 'opus' : 'aac', numberOfChannels:2, sampleRate:48000} : undefined, fastStart:'in-memory', firstTimestampBehavior:'offset'});
       var err = null;
       var ve = new VideoEncoder({output:function(ch, m){ muxer.addVideoChunk(ch, m); }, error:function(e){ err = e; }});
       ve.configure(vcfg);
       var ae = null;
-      if (acfg){
+      if (soft) soft.forEach(function(a){ muxer.addAudioChunkRaw(a.data, a.type, a.ts, a.dur, a.meta); });
+      else if (acfg){
         ae = new AudioEncoder({output:function(ch, m){ muxer.addAudioChunk(ch, m); }, error:function(e){ err = e; }});
         ae.configure(acfg);
         var SR = 48000, Lc = abuf.getChannelData(0), Rc = abuf.numberOfChannels > 1 ? abuf.getChannelData(1) : Lc, len = Math.min(abuf.length, Math.round(total * SR)), stp = 4800;
@@ -2670,7 +2700,9 @@ function igReel(p, kind, vid, fbVideoId, cap, quick){
   function byUrlN(k){ return byUrl().catch(function(e){ if (k > waits.length) throw e;
     say(SL('Instagram ने अभी मना किया, ' + waits[k-1] + ' सेकंड बाद फिर कोशिश (' + (k+1) + '/' + (waits.length+1) + ')… यह स्क्रीन खुली रखें', 'Instagram refused for now, retrying in ' + waits[k-1] + 's (' + (k+1) + '/' + (waits.length+1) + ')… keep this screen open'));
     return wait(waits[k-1] * 1000).then(function(){ return byUrlN(k + 1); }); }); }
-  return direct().catch(function(e){ try { console.warn('IG direct upload failed, using video_url', e); } catch(x){} return fbVideoId ? (quick ? byUrl() : byUrlN(1)) : Promise.reject(e); });
+  return direct().catch(function(e){ try { console.warn('IG direct upload failed, using video_url', e); } catch(x){}
+    if (!fbVideoId) throw e;
+    return (quick ? byUrl() : byUrlN(1)).catch(function(e2){ var a = String(e.message || e), b = String(e2.message || e2); throw new Error(vid && a !== b ? b + ' | ' + SL('सीधे: ','direct: ') + a : b); }); });
 }
 function postVideo0(p, kind, vid, capIn){
   if (!meta || !meta.pageToken) return Promise.reject(new Error(SL('पहले Facebook जोड़ें (सेटिंग में)', 'Connect Facebook first (in Settings)')));
@@ -2683,7 +2715,7 @@ function postVideo0(p, kind, vid, capIn){
     // if Instagram still refuses the Reel, post the photos as a swipeable carousel, so Instagram gets the item anyway (the Reel can be tried again later)
     return igReel(p, kind, vid, r.id, cap).then(function(id){ out.ig = id; }, function(e){ out.reelErr = String(e.message || e).slice(0, 160);
       // Instagram refused now (often a passing problem on Meta's side): the Reel is tried again by itself later
-      out.queued = true;
+      out.queued = true; REEL_FILES[r.id] = vid;
       return reelQueueAdd({fbVid:r.id, pid:p.id, code:p.code || '', name:p.name || '', kind:kind, cap:cap, at:now(), tries:0, err:out.reelErr, next:new Date(Date.now() + 10*60000).toISOString()});
     });
   }).then(function(){ socialLog({at:now(), code:p.code, name:p.name, kind:kind, video:true, fb:out.fb, ig:out.ig, ok:true, err: out.queued ? 'Instagram: Reel refused now (' + out.reelErr + ') → will be tried again by itself' : ''}); return out; },
@@ -3310,10 +3342,17 @@ function videoDialog(p){
       postVideo0(p, kind, vid, capTa.value.trim()).then(function(o){ msg.textContent = SL('पोस्ट हो गया ✓','Posted ✓') + (o && o.queued ? SL(' — Instagram ने अभी Reel नहीं ली (वजह: ',' — Instagram did not take the Reel now (reason: ') + o.reelErr + SL('). Admin अपने-आप 10 मिनट, 20 मिनट… बाद फिर भेजेगा (Admin कहीं खुला हो तो)। चाहें तो नीचे वाला बटन दबाएँ।','). Admin sends it again by itself after 10 min, 20 min… (while Admin is open somewhere). Or press the button below.') : ''); msg.className = 'msg ok';
         if (o && o.queued && o.fbVid){ var rb = el('button',{'class':'btn b-gold',type:'button',text:'↻ '+SL('Instagram पर Reel फिर से भेजें','Send the Reel to Instagram again'),onclick:function(){
           rb.disabled = true; msg.className = 'msg'; window.__vidStatus = function(t){ msg.textContent = t; };
-          igReel(p, kind, vid, o.fbVid, o.cap).then(function(id){ reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== o.fbVid; }); }); msg.textContent = SL('Instagram पर Reel पोस्ट हो गई ✓','Reel posted on Instagram ✓'); msg.className = 'msg ok'; rb.remove(); },
+          reelSendNow(p, kind, vid, o.fbVid, o.cap).then(function(id){ msg.textContent = SL('Instagram पर Reel पोस्ट हो गई ✓','Reel posted on Instagram ✓'); msg.className = 'msg ok'; rb.remove(); },
             function(e){ msg.textContent = SL('Instagram ने फिर मना किया: ','Instagram refused again: ') + (e.message || e) + SL(' — 10-15 मिनट बाद फिर दबाएँ।',' — try again in 10-15 minutes.'); msg.className = 'msg err'; rb.disabled = false; }); }});
           acts.appendChild(rb); } }, function(e){ msg.textContent = (e.message||e); msg.className = 'msg err'; pb.disabled = false; }); }}); acts.appendChild(pb);
       captionFor(p, kind, pcsLeft(p)).then(function(c){ capTa.value = c; capTa.disabled = false; pb.disabled = false; }, function(){ capTa.value = postCaption(p, kind, pcsLeft(p)); capTa.disabled = false; pb.disabled = false; }); }
+    // Facebook already has a video of this item and its Reel is still waiting for Instagram: this video can go to Instagram alone
+    var wj = capTa && meta.igId && meta.ig !== false ? (meta.reelQueue || []).filter(function(j){ return j.pid === p.id; })[0] : null;
+    if (wj){ var ib = el('button',{'class':'btn b-gold',type:'button',text:'📷 '+SL('सिर्फ़ Instagram पर भेजें (Facebook पर पहले से है)','Send to Instagram only (Facebook has it already)'),onclick:function(){
+        ib.disabled = true; pb.disabled = true; msg.className = 'msg'; msg.textContent = SL('अपलोड हो रहा है… 1–3 मिनट','Uploading… 1–3 minutes'); window.__vidStatus = function(t){ msg.textContent = t; };
+        reelSendNow(p, wj.kind || kind, vid, wj.fbVid, capTa.value.trim()).then(function(){ msg.textContent = SL('Instagram पर Reel पोस्ट हो गई ✓','Reel posted on Instagram ✓'); msg.className = 'msg ok'; ib.remove(); },
+          function(e){ msg.textContent = SL('Instagram ने मना किया: ','Instagram refused: ') + (e.message || e); msg.className = 'msg err'; ib.disabled = false; }); }});
+      acts.appendChild(ib); }
     box.appendChild(acts);
   }, function(e){ msg.textContent = e.message || e; msg.className = 'msg err'; });  }
 }
