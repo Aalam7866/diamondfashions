@@ -2957,7 +2957,7 @@ function vdLines(p, shots){
 }
 function vdPrice(p){ return p.price ? '₹' + Number(p.price).toLocaleString('en-IN') + (p.unit === 'm' ? ' / मीटर' : '') : ''; }
 function vdOff(p){ return p.mrp && p.price && p.mrp > p.price ? Math.round((1 - p.price/p.mrp)*100) : 0; }
-function vdName(p){ if (p.hiName) return String(p.hiName).trim(); var h = String(p.name || '').split(' / ').filter(function(s){ return /[\u0900-\u097F]/.test(s); })[0]; return (h || p.name || '').trim(); }
+function vdName(p){ if (p.hiName && p.hiSrc === (p.name || '') + '|' + (p.desc || '')) return String(p.hiName).trim(); /* the Hindi name only while it still belongs to this name */ var h = String(p.name || '').split(' / ').filter(function(s){ return /[\u0900-\u097F]/.test(s); })[0]; return (h || p.name || '').trim(); }
 /* product name; a long one goes on two lines. (px, py) is the first line; with up = true the lines grow upwards */
 function vdTitle(x, p, px, py, size, col, o){
   var t = vdName(p), o2 = Object.assign({}, o), mw = o.max || VW - 80; x.save(); x.font = vdF(size, o.disp); var w = x.measureText(t).width; x.restore();
