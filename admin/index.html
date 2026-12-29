@@ -2156,7 +2156,7 @@ function drawSocial(main){
     card.appendChild(chk('lowRepost', SL('स्टॉक और कम हो तो असली बचे पीस के साथ नई पोस्ट (पुरानी Facebook पोस्ट हट जाएगी, ख़त्म होने पर भी हटेगी)','When stock drops further, post again with the real number left (the old Facebook post is removed, also when sold out)')));
     card.appendChild(chk('video', SL('3 या ज़्यादा फ़ोटो हों तो फ़ोटो की जगह वीडियो (Reel) बनाकर पोस्ट करें','If an item has 3 or more photos, make and post a video (Reel) instead of a photo')));
     var vs = el('select',{style:'min-height:40px;border-radius:8px;margin:2px 0 8px 26px',onchange:function(e){ metaRef().set({vstyle:e.target.value},{merge:true}); }},
-      [['cam60',SL('कैमरा स्टाइल वीडियो · 1 मिनट','Camera-style video · 1 min')],['cam30',SL('कैमरा स्टाइल वीडियो · 30 सेकंड','Camera-style video · 30 sec')],['slide',SL('स्लाइड शो · 20 सेकंड','Slideshow · 20 sec')]].map(function(o){ return el('option',{value:o[0],text:o[1]}); }));
+      [['cam60',SL('कैमरा स्टाइल वीडियो · 1 मिनट','Camera-style video · 1 min')],['cam30',SL('कैमरा स्टाइल वीडियो · 30 सेकंड','Camera-style video · 30 sec')],['slide',SL('स्लाइड शो · 20 सेकंड','Slideshow · 20 sec')]].concat(VDESIGNS.filter(function(d){ return d[0] !== 'rang'; }).map(function(d){ return [d[0], SL(d[1], d[2])]; })).map(function(o){ return el('option',{value:o[0],text:o[1]}); }));
     vs.value = meta.vstyle || 'cam60'; card.appendChild(vs);
     var ms = el('select',{style:'min-height:40px;border-radius:8px;margin:0 0 8px 26px',onchange:function(e){ metaRef().set({music:e.target.value},{merge:true}); }},
       MUSIC_STYLES.map(function(m){ return el('option',{value:m[0],text:'🎵 '+(LANG==='en'?m[1]:m[2])}); }));
@@ -2244,9 +2244,10 @@ function drawSocial(main){
 var VID_TYPES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1.4D401F','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
 function vidType(){ if (!window.MediaRecorder) return ''; for (var i = 0; i < VID_TYPES.length; i++) if (MediaRecorder.isTypeSupported(VID_TYPES[i])) return VID_TYPES[i]; return ''; }
 /* ---------- original background music, made live in the browser (no copyright: nothing is copied) ---------- */
-var MUSIC_STYLES = [['festive', 'Festive (tabla + sitar style)', 'त्योहार (तबला + सितार जैसा)'], ['upbeat', 'Upbeat (party)', 'तेज़ (पार्टी)'], ['soft', 'Soft (calm)', 'धीमा (शांत)'], ['none', 'No music', 'बिना संगीत']];
+var MUSIC_STYLES = [['festive', 'Festive (tabla + sitar style)', 'त्योहार (तबला + सितार जैसा)'], ['upbeat', 'Upbeat (party)', 'तेज़ (पार्टी)'], ['soft', 'Soft (calm)', 'धीमा (शांत)'], ['f:wedding', 'Wedding (dhol, shehnai style)', 'शादी'], ['f:sitar', 'Sitar', 'सितार'], ['f:romantic', 'Romantic', 'रोमांटिक'], ['f:happy', 'Happy', 'खुशनुमा'], ['f:cool', 'Modern (photoshoot)', 'मॉडर्न (फ़ोटोशूट)'], ['none', 'No music', 'बिना संगीत']];
 function startMusic(ac, out, style, total){
   if (!style || style === 'none') return function(){};
+  if (/^f:/.test(style)){ if (VMBUF[style]) return playMusicFile(ac, out, style, total); style = 'festive'; }
   var master = ac.createGain(); master.gain.value = 0; master.connect(out);
   var t0 = ac.currentTime + .05;
   master.gain.setValueAtTime(0, t0); master.gain.linearRampToValueAtTime(.8, t0 + 1.5);
@@ -2456,6 +2457,7 @@ function renderAudio(total){
   var SR = 48000, oc = new OfflineAudioContext(2, Math.ceil(SR * (total + .3)), SR);
   var bus = oc.createGain(); bus.connect(oc.destination);
   if (VMUSIC && VMUSIC !== 'none') startMusic(oc, bus, VMUSIC, total);
+  if (VMUSIC !== 'none') playCues(oc, bus);
   if (VVOICE && VVOICE.buf){ var vs = oc.createBufferSource(), vg = oc.createGain(), at = 1.2; vs.buffer = VVOICE.buf; vg.gain.value = 1.25;
     vs.connect(vg); vg.connect(oc.destination); vs.start(at);
     bus.gain.setValueAtTime(1, at - .4); bus.gain.linearRampToValueAtTime(.22, at); bus.gain.setValueAtTime(.22, at + VVOICE.buf.duration); bus.gain.linearRampToValueAtTime(1, at + VVOICE.buf.duration + .6); }
@@ -2873,9 +2875,335 @@ function makeoverDialog(p, idx, onUse){
     el('button',{'class':'btn b-line',type:'button',text:'⬇',title:SL('डाउनलोड','Download'),onclick:function(){ var a = el('a',{href:result,download:(p.code||'photo')+'-ai.jpg'}); document.body.appendChild(a); a.click(); a.remove(); }}) ]);
   box.appendChild(el('div',{'class':'row',style:'margin-top:8px'},[ go ])); box.appendChild(useRow); box.appendChild(msg);
 }
+/* ---------- new video designs: shoot, shaadi, andaaz, rang (one design, all colours) ----------
+   Each design is a function(p, kind, imgs, opt) -> {total, cues, frame(x, t), still}. 'still' is the time shown in the small preview. */
+var VDESIGNS = [
+  ['shoot', '📸 फ़ोटोशूट', '📸 Photoshoot', 'f:cool'],
+  ['shaadi', '🌼 शादी सीज़न', '🌼 Wedding season', 'f:wedding'],
+  ['andaaz', '📖 मैगज़ीन अंदाज़', '📖 Magazine looks', 'f:romantic'],
+  ['rang', '🎨 एक डिज़ाइन, सारे रंग', '🎨 One design, all colours', 'f:happy']
+];
+function vdMusic(style){ var d = VDESIGNS.filter(function(v){ return v[0] === style; })[0]; return d ? d[3] : ''; }
+var VOPT = null;   // options of the video being drawn, e.g. {colors:[{name, hex, im}]}
+var VCUES = [];    // small sounds of the video being drawn: [[second, 'shutter'|'whoosh'], ...]
+var VMBUF = {};    // music files already loaded
+function loadMusicFile(name){
+  if (!/^f:[a-z]+$/.test(name || '')) return Promise.resolve();
+  if (VMBUF[name]) return Promise.resolve();
+  return fetch('music-' + name.slice(2) + '.mp3').then(function(r){ if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); }).then(function(b){
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    return ac.decodeAudioData(b).then(function(d){ VMBUF[name] = d; try { ac.close(); } catch(e){} }); })
+    .catch(function(e){ try { console.warn('music file failed, using the built-in music', e); } catch(x){} });
+}
+function playMusicFile(ac, out, name, total){ // the file is repeated with a short cross-fade when the video is longer
+  var b = VMBUF[name], g = ac.createGain(), t0 = ac.currentTime, X = 1.5, at = 0, srcs = [];
+  g.connect(out); g.gain.setValueAtTime(.95, t0); g.gain.setValueAtTime(.95, t0 + Math.max(.1, total - 2)); g.gain.linearRampToValueAtTime(0, t0 + total);
+  while (at < total){ var s = ac.createBufferSource(), sg = ac.createGain(); s.buffer = b; s.connect(sg); sg.connect(g);
+    sg.gain.setValueAtTime(at ? 0 : 1, t0 + at); if (at) sg.gain.linearRampToValueAtTime(1, t0 + at + X);
+    sg.gain.setValueAtTime(1, t0 + at + b.duration - X); sg.gain.linearRampToValueAtTime(0, t0 + at + b.duration);
+    s.start(t0 + at); srcs.push(s); at += b.duration - X; }
+  return function(){ srcs.forEach(function(s){ try { s.stop(); } catch(e){} }); };
+}
+function playCues(ac, out){
+  if (!VCUES.length) return;
+  var n = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = n.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+  function burst(t, f0, f1, q, peak, a, len){ var s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + len + .02); }
+  VCUES.forEach(function(c){ var t = ac.currentTime + c[0];
+    if (c[1] === 'shutter'){ burst(t, 3800, 2200, 1.2, .5, .002, .05); burst(t + .085, 2600, 1500, 1.2, .38, .002, .06); }
+    else burst(t, 500, 2600, .8, .16, .18, .42); });
+}
+var vdFontP = null;
+function vdFonts(){ // display letters for the titles; if they cannot load, Hind is used
+  if (vdFontP) return vdFontP;
+  var base = 'https://cdn.jsdelivr.net/npm/@fontsource/rozha-one@5/files/rozha-one-';
+  function one(sub, range){ try { var f = new FontFace('Rozha One', 'url(' + base + sub + '-400-normal.woff2)', {unicodeRange:range}); return f.load().then(function(x){ document.fonts.add(x); }); } catch(e){ return Promise.resolve(); } }
+  var all = Promise.all([one('devanagari', 'U+0900-097F,U+200C-200D,U+20B9,U+25CC'), one('latin', 'U+0000-00FF,U+2000-206F'), document.fonts.load('600 40px Hind', 'साड़ी A'), document.fonts.load('700 40px Hind', 'साड़ी A')]).catch(function(){});
+  vdFontP = Promise.race([all, new Promise(function(r){ setTimeout(r, 6000); })]); return vdFontP;
+}
+/* drawing helpers (all designs are drawn on 720 x 1280) */
+var VW = 720, VH = 1280;
+function vdClamp(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+function vdOut(v){ v = 1 - vdClamp(v); return 1 - v*v*v; }
+function vdIO(v){ v = vdClamp(v); return v < .5 ? 4*v*v*v : 1 - Math.pow(-2*v + 2, 3)/2; }
+function vdBack(v){ v = vdClamp(v) - 1; return 1 + 2.2*v*v*v + 1.2*v*v; }
+function vdF(size, disp){ return disp ? size + "px 'Rozha One','Hind','Noto Sans Devanagari',serif" : "600 " + size + "px 'Hind','Noto Sans Devanagari',Arial,sans-serif"; }
+function vdFit(x, text, size, maxW, disp){ x.font = vdF(size, disp); while (size > 18 && x.measureText(text).width > maxW){ size -= 2; x.font = vdF(size, disp); } return size; }
+function vdText(x, text, px, py, size, col, o){ o = o || {}; if (!text) return; x.save(); x.textAlign = o.al || 'left'; vdFit(x, text, size, o.max || VW - 80, o.disp); x.fillStyle = col; if (o.a !== undefined) x.globalAlpha *= vdClamp(o.a); x.fillText(text, px, py); x.restore(); }
+function vdRound(x, a, b, w, h, r){ x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }
+/* photo cut to fill a box; s = {im, cx, cy, z}: centre (0-1) and zoom of the part to show */
+function vdPhoto(x, s, a, b, w, h, zoom){
+  var im = s.im, iw = im.width, ih = im.height, k = Math.max(w/iw, h/ih) * (s.z || 1) * (zoom || 1), sw = w/k, sh = h/k;
+  var sx = Math.max(0, Math.min(iw - sw, iw*(s.cx === undefined ? .5 : s.cx) - sw/2)), sy = s.cy === undefined ? (ih - sh)*(s.ay === undefined ? .1 : s.ay) : Math.max(0, Math.min(ih - sh, ih*s.cy - sh/2)); // whole photos: keep the top, where the face is
+  x.drawImage(im, sx, sy, sw, sh, a, b, w, h);
+}
+/* photo larger than the screen area is made smaller once, so every frame is quick to draw */
+function vdSmall(im, max){ var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width*k)); c.height = Math.max(1, Math.round(im.height*k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
+function vdBlur(im){ var a = vdSmall(im, 28), c = document.createElement('canvas'); c.width = 180; c.height = 320; var y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; vdPhoto(y, {im:a}, 0, 0, 180, 320, 1.2); return c; }
+/* at least n pictures: with few photos, close-ups of the same photo are added */
+function vdShots(imgs, n){
+  var s = imgs.map(function(im, i){ return {im:im, i:i}; }), m = imgs.length, crops = [[.5,.62,1.9],[.5,.3,1.7],[.42,.82,2.1],[.6,.5,2.3]], j = 0;
+  while (s.length < n && j < crops.length * m){ var c = crops[Math.floor(j / m) % crops.length]; s.push({im:imgs[j % m], i:-1, cx:c[0], cy:c[1], z:c[2]}); j++; }
+  return s;
+}
+/* only true facts about the product: Gemini lines when there are any, otherwise what is typed in the product */
+function vdLines(p, shots){
+  var facts = [], caps = VPLAN && VPLAN.caps;
+  String(p.details || '').split('\n').forEach(function(l){ var m = /^([^:]{1,24}):\s*(\S.{0,28})$/.exec(l.trim()); if (m) facts.push(m[1].trim() + ': ' + m[2].trim()); });
+  if (p.sizes) facts.push('साइज़: ' + p.sizes);
+  if (p.price) facts.push('सिर्फ़ ' + vdPrice(p));
+  facts.push('घर पर डिलीवरी', 'कैश ऑन डिलीवरी', 'दुकान पर आकर देखिए'); if (p.code) facts.push('कोड: ' + p.code);
+  var f = 0; return shots.map(function(s, i){ if (s.i >= 0 && caps && caps[s.i]) return caps[s.i]; if (s.i < 0 && i % 2) return 'पास से देखिए'; return f < facts.length ? facts[f++] : ''; });
+}
+function vdPrice(p){ return p.price ? '₹' + Number(p.price).toLocaleString('en-IN') + (p.unit === 'm' ? ' / मीटर' : '') : ''; }
+function vdOff(p){ return p.mrp && p.price && p.mrp > p.price ? Math.round((1 - p.price/p.mrp)*100) : 0; }
+function vdName(p){ if (p.hiName) return String(p.hiName).trim(); var h = String(p.name || '').split(' / ').filter(function(s){ return /[\u0900-\u097F]/.test(s); })[0]; return (h || p.name || '').trim(); }
+/* product name; a long one goes on two lines. (px, py) is the first line; with up = true the lines grow upwards */
+function vdTitle(x, p, px, py, size, col, o){
+  var t = vdName(p), o2 = Object.assign({}, o), mw = o.max || VW - 80; x.save(); x.font = vdF(size, o.disp); var w = x.measureText(t).width; x.restore();
+  if (w <= mw*1.25){ vdText(x, t, px, py, size, col, o2); return; }
+  var ws = t.split(' '), best = 1, bd = 1e9; x.save(); x.font = vdF(size, o.disp); for (var i = 1; i < ws.length; i++){ var d = Math.max(x.measureText(ws.slice(0, i).join(' ')).width, x.measureText(ws.slice(i).join(' ')).width); if (d < bd){ bd = d; best = i; } }
+  var s2 = Math.max(24, Math.min(size*.8, size*mw/bd)); x.restore(); var lh = s2*1.18, y = o.up ? py - lh*.62 : py;
+  vdText(x, ws.slice(0, best).join(' '), px, y, s2, col, o2); vdText(x, ws.slice(best).join(' '), px, y + lh, s2, col, o2);
+}
+function vdPhone(){ return (cfg && cfg.display) || '+91 88741 29818'; }
+function vdBrand(x, y, size, c1, c2){ x.save(); x.textAlign = 'center'; x.fillStyle = c1; x.font = '600 ' + size + 'px Georgia, serif'; x.fillText('DIAMOND', VW/2, y); x.fillStyle = c2; x.font = (size*.42|0) + 'px Arial, sans-serif'; x.fillText('F A S H I O N S', VW/2, y + size*.62); x.restore(); }
+/* last card: photo, name, price, how to order. T = {ink, sub, gold, btn, btnInk, frame(x,a,b,w,h)} */
+function vdEnd(x, lt, p, shot, T, kind){
+  var a = vdOut(lt/.5), w = 380, h = 470, l = (VW - w)/2, y0 = 120;
+  x.save(); x.globalAlpha *= a; x.save(); vdRound(x, l, y0, w, h, T.r || 0); x.clip(); vdPhoto(x, shot, l, y0, w, h, 1.08 - .05*vdClamp(lt/4)); x.restore();
+  x.strokeStyle = T.gold; x.lineWidth = 3; vdRound(x, l - 10, y0 - 10, w + 20, h + 20, (T.r || 0) + (T.r ? 8 : 0)); x.stroke(); x.restore();
+  function row(i, f){ var k = vdOut((lt - .25 - i*.13)/.45); if (k <= 0) return; x.save(); x.globalAlpha *= k; x.translate(0, (1 - k)*26); f(); x.restore(); }
+  var pr = vdPrice(p), off = vdOff(p), left = pcsLeft(p);
+  row(0, function(){ vdTitle(x, p, VW/2, 680, 50, T.ink, {al:'center', disp:1, max:620, up:1}); });
+  row(1, function(){
+    if (!pr){ vdText(x, 'कीमत WhatsApp पर पूछिए', VW/2, 752, 38, T.gold, {al:'center'}); return; }
+    x.font = vdF(64, 1); var pw = x.measureText(pr).width, mt = off ? '₹' + Number(p.mrp).toLocaleString('en-IN') : ''; x.font = vdF(32); var mw = mt ? x.measureText(mt).width : 0, tw = pw + (mt ? 22 + mw : 0), s = (VW - tw)/2;
+    vdText(x, pr, s, 762, 64, T.gold, {disp:1}); if (mt){ vdText(x, mt, s + pw + 22, 756, 32, T.sub); x.fillStyle = T.sub; x.fillRect(s + pw + 20, 744, mw + 4, 3); } });
+  row(2, function(){ var t = kind === 'low' && left ? 'सिर्फ़ ' + left + ' पीस बचे' : off ? off + '% की छूट' : ''; if (p.sizes) t += (t ? '  ·  ' : '') + 'साइज़: ' + p.sizes; if (p.code) t += (t ? '  ·  ' : '') + 'कोड: ' + p.code; vdText(x, t, VW/2, 818, 30, T.ink, {al:'center', max:640}); });
+  row(3, function(){ x.fillStyle = T.btn; vdRound(x, 90, 856, VW - 180, 84, 42); x.fill(); vdText(x, 'WhatsApp ' + vdPhone(), VW/2, 911, 38, T.btnInk, {al:'center', max:500}); });
+  row(4, function(){ vdText(x, 'diamondfashions.in  ·  पुरंदरपुर', VW/2, 990, 30, T.ink, {al:'center'}); });
+  row(5, function(){ vdBrand(x, 1090, 50, T.ink, T.gold); });
+}
+function vdPer(n, per, intro, rest){ return VVOICE && VVOICE.buf ? Math.max(per, (VVOICE.buf.duration + 2.5 - intro - rest) / n) : per; }
+
+/* 1. photoshoot: the screen is the camera; focus locks, flash, the print drops on the table */
+function vdShoot(p, kind, imgs){
+  var S = vdShots(imgs, 5).slice(0, 8), L = vdLines(p, S), INTRO = 2, SHEET = 2.8, END = 4.4, PER = vdPer(S.length, 2.7, INTRO, SHEET + END), SNAP = Math.min(1.25, PER*.46), cues = [], n = S.length;
+  S.forEach(function(s, i){ cues.push([INTRO + i*PER + SNAP, 'shutter']); });
+  var focus = [[.5,.3],[.44,.45],[.56,.36],[.5,.55],[.46,.34]];
+  function wall(x){ var g = x.createRadialGradient(360, 520, 60, 360, 640, 860); g.addColorStop(0, '#D9D6D0'); g.addColorStop(1, '#A9A59D'); x.fillStyle = g; x.fillRect(0, 0, VW, VH); }
+  function print(x, s, cx, cy, w, rot, k){ var h = w*1.3, b = w*.035; x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(k, k); x.shadowColor = 'rgba(20,18,14,.38)'; x.shadowBlur = 30; x.shadowOffsetY = 14; x.fillStyle = '#FFFFFF'; x.fillRect(-w/2 - b, -h/2 - b, w + b*2, h + b*2.2); x.shadowColor = 'transparent'; vdPhoto(x, s, -w/2, -h/2, w, h); x.restore(); }
+  function hud(x, lt, i){
+    x.save(); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 4; var m = 44, t = 120, b = 1090, q = 58;
+    [[m,t,1,1],[VW-m,t,-1,1],[m,b,1,-1],[VW-m,b,-1,-1]].forEach(function(c){ x.beginPath(); x.moveTo(c[0] + q*c[2], c[1]); x.lineTo(c[0], c[1]); x.lineTo(c[0], c[1] + q*c[3]); x.stroke(); });
+    var f = focus[i % focus.length], lock = lt > SNAP*.62, hunt = vdOut(lt/(SNAP*.6)), fs = 190 + (1 - hunt)*120 + (lock ? 0 : Math.sin(lt*22)*7), fx = VW*(f[0] + (1 - hunt)*.12), fy = VH*(f[1] + (1 - hunt)*.1);
+    x.strokeStyle = lock ? '#F4C95D' : '#FFFFFF'; x.lineWidth = lock ? 5 : 3; [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){ var a = fx + c[0]*fs/2, d = fy + c[1]*fs/2; x.beginPath(); x.moveTo(a - c[0]*36, d); x.lineTo(a, d); x.lineTo(a, d - c[1]*36); x.stroke(); });
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 10; vdText(x, 'फ़ोटो ' + (i + 1) + ' / ' + n, VW - m - 24, t + 52, 30, '#fff', {al:'right'}); x.restore();
+  }
+  var spots = S.map(function(s, i){ var cols = n <= 4 ? 2 : 3, r = Math.floor(i/cols), rows = Math.ceil(n/cols), inRow = r === rows - 1 ? n - r*cols : cols, w = cols === 2 ? 270 : 200, gx = w + 26, gy = w*1.3 + 44; return [VW/2 + (i % cols - (inRow - 1)/2)*gx, 610 + (r - (rows - 1)/2)*gy, w, [-.05,.035,-.02,.05,-.035,.02][i % 6]]; });
+  return {total:INTRO + n*PER + SHEET + END, cues:cues, still:INTRO + SNAP*.85, frame:function(x, t){
+    if (t < INTRO){ x.fillStyle = '#15161A'; x.fillRect(0, 0, VW, VH); var k = vdOut(t/.6), o = vdClamp((INTRO - t)/.25);
+      x.save(); x.globalAlpha = o; vdBrand(x, 470, 66, '#F2EEE6', '#CDAA5C'); vdText(x, kind === 'low' ? 'जल्दी कीजिए' : 'आज का शूट', VW/2, 660 + (1 - k)*40, 96, '#FFFFFF', {al:'center', disp:1, a:k}); vdTitle(x, p, VW/2, 738, 42, '#D8D3C8', {al:'center', a:(t - .35)/.4}); x.restore(); return; }
+    var tp = t - INTRO, i = Math.floor(tp/PER);
+    if (i < n){ var lt = tp - i*PER, s = S[i];
+      if (lt < SNAP){ x.save(); var j = 1.1 - .06*vdOut(lt/SNAP); x.translate(Math.sin(t*2.1)*7, Math.cos(t*1.7)*7); vdPhoto(x, s, -12, -12, VW + 24, VH + 24, j); x.restore();
+        var g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, VW, 260); hud(x, lt, i); return; }
+      wall(x); var q = lt - SNAP; for (var b = Math.max(0, i - 2); b < i; b++) print(x, S[b], VW/2 + [-70,64,-40][b % 3], 545 + [22,-20,12][b % 3], 490, [-.12,.1,-.07][b % 3], 1);
+      print(x, s, VW/2, 540, 500, [-.03,.025,-.015][i % 3], 1 + .32*(1 - vdOut(q/.45)));
+      if (L[i]){ var cy = 1046, ka = vdOut((q - .25)/.4); vdText(x, L[i], VW/2, cy + (1 - ka)*24, 56, '#17181C', {al:'center', disp:1, a:ka, max:640}); }
+      if (q < .28){ x.fillStyle = 'rgba(255,255,255,' + (1 - q/.28) + ')'; x.fillRect(0, 0, VW, VH); }
+      if (PER - lt < .18){ x.fillStyle = 'rgba(12,12,14,' + (1 - (PER - lt)/.18) + ')'; x.fillRect(0, 0, VW, VH); }
+      return; }
+    var e = tp - n*PER; wall(x);
+    if (e < SHEET){ S.forEach(function(s, m){ var k = vdOut((e - m*.09)/.5); if (k > 0){ x.save(); x.globalAlpha = k; print(x, s, spots[m][0], spots[m][1] + (1 - k)*60, spots[m][2], spots[m][3], 1); x.restore(); } });
+      vdText(x, 'कौन सी सबसे अच्छी लगी?', VW/2, 185, 54, '#17181C', {al:'center', disp:1, a:(e - .5)/.4}); vdText(x, 'नीचे लिखकर बताइए', VW/2, 1085, 34, '#33343A', {al:'center', a:(e - .8)/.4}); return; }
+    vdEnd(x, e - SHEET, p, S[0], {ink:'#17181C', sub:'#5C5B58', gold:'#7E5A12', btn:'#17181C', btnInk:'#FFFFFF'}, kind);
+  }};
+}
+
+/* 2. wedding season: marigold garland, arched window, petals */
+function vdShaadi(p, kind, imgs){
+  var S = vdShots(imgs, 4).slice(0, 8), L = vdLines(p, S), INTRO = 2.6, END = 4.8, PER = vdPer(S.length, 3, INTRO, END), n = S.length, FADE = .7, cues = S.map(function(s, i){ return [INTRO + i*PER - .15, 'whoosh']; });
+  var AX = 110, AY = 235, AW = 500, AH = 740, petals = []; for (var i = 0; i < 26; i++) petals.push([i*137.5 % VW, i*211 % VH, 55 + i*37 % 60, 7 + i*5 % 9, i*1.7]);
+  function flower(x, a, b, r, col){ x.fillStyle = col[0]; for (var k = 0; k < 9; k++){ x.beginPath(); x.arc(a + Math.cos(k*.698)*r*.62, b + Math.sin(k*.698)*r*.62, r*.46, 0, 7); x.fill(); } x.fillStyle = col[1]; for (k = 0; k < 6; k++){ x.beginPath(); x.arc(a + Math.cos(k*1.047 + .4)*r*.3, b + Math.sin(k*1.047 + .4)*r*.3, r*.34, 0, 7); x.fill(); } }
+  var MG = [['#E8890C','#F7B52C'],['#F2B705','#FFDD55']];
+  function sprite(col){ var c = document.createElement('canvas'); c.width = c.height = 64; flower(c.getContext('2d'), 32, 32, 26, col); return c; }
+  var F1 = sprite(MG[0]), F2 = sprite(MG[1]);
+  function bg(x){ var g = x.createRadialGradient(360, 560, 80, 360, 640, 900); g.addColorStop(0, '#8E1530'); g.addColorStop(1, '#3F0614'); x.fillStyle = g; x.fillRect(0, 0, VW, VH); }
+  function toran(x, t){
+    for (var s = 0; s < 4; s++) for (var k = 0; k <= 9; k++){ var u = k/9, a = s*VW/4 + u*VW/4, b = 26 + Math.sin(u*Math.PI)*62 + Math.sin(t*1.3 + s + u*2)*3; x.drawImage(k % 2 ? F1 : F2, a - 21, b - 21, 42, 42); }
+    for (s = 0; s <= 4; s++){ var bx = s*VW/4, sw = Math.sin(t*1.5 + s*1.1)*.05, len = s % 2 ? 6 : 4; x.save(); x.translate(bx, 30); x.rotate(sw); for (k = 0; k < len; k++) x.drawImage(k % 2 ? F2 : F1, -20, k*33, 40, 40);
+      x.fillStyle = '#2E7D3A'; x.beginPath(); x.moveTo(0, len*33); x.quadraticCurveTo(19, len*33 + 28, 0, len*33 + 66); x.quadraticCurveTo(-19, len*33 + 28, 0, len*33); x.fill(); x.restore(); }
+  }
+  function arch(x, d){ var a = AX - d, b = AY - d, w = AW + d*2, h = AH + d*2, r = w/2, top = b + 250; x.beginPath(); x.moveTo(a, b + h); x.lineTo(a, top); x.bezierCurveTo(a, top - 130, a + r*.55, top - 150, a + r, b); x.bezierCurveTo(a + w - r*.55, top - 150, a + w, top - 130, a + w, top); x.lineTo(a + w, b + h); x.closePath(); }
+  function fall(x, t){ petals.forEach(function(q){ var y = (q[1] + t*q[2]) % (VH + 60) - 30, a = q[0] + Math.sin(t*1.1 + q[4])*26; x.save(); x.translate(a, y); x.rotate(t*1.4 + q[4]); x.scale(1, .45 + .4*Math.abs(Math.sin(t*2 + q[4]))); x.fillStyle = q[4] % 2 > 1 ? '#F2A413' : '#E4572E'; x.globalAlpha *= .85; x.beginPath(); x.ellipse(0, 0, q[3], q[3]*.62, 0, 0, 7); x.fill(); x.restore(); }); }
+  return {total:INTRO + n*PER + END, cues:cues, still:INTRO + 1.5, frame:function(x, t){
+    bg(x); var tp = t - INTRO, i = Math.floor(tp/PER);
+    if (t < INTRO){ var k = vdOut(t/.7), o = vdClamp((INTRO - t)/.35); x.save(); x.globalAlpha = o; vdText(x, 'शादी का', VW/2, 560, 120, '#F6D98A', {al:'center', disp:1, a:k}); vdText(x, 'सीज़न', VW/2, 700, 150, '#FFFFFF', {al:'center', disp:1, a:(t - .3)/.5}); vdTitle(x, p, VW/2, 800, 44, '#F3DDD0', {al:'center', a:(t - .7)/.5}); x.restore(); fall(x, t); toran(x, t); vdBrand(x, 1010, 46, '#F2EEE6', '#E3BE6A'); return; }
+    if (i < n){ var lt = tp - i*PER, op = vdOut(tp/.7); x.save(); x.globalAlpha = op; arch(x, 22); x.strokeStyle = 'rgba(227,190,106,.55)'; x.lineWidth = 2; x.stroke(); x.save(); arch(x, 0); x.clip(); vdPhoto(x, S[i], AX, AY, AW, AH, 1.02 + .07*lt/PER);
+      if (lt < FADE && i > 0){ var f = vdIO(lt/FADE); x.save(); x.beginPath(); x.rect(AX - 40, AY + AH*f, AW + 80, AH); x.clip(); vdPhoto(x, S[i - 1], AX, AY, AW, AH, 1.09); x.restore(); var gy = AY + AH*f, g = x.createLinearGradient(0, gy - 70, 0, gy + 12); g.addColorStop(0, 'rgba(255,222,140,0)'); g.addColorStop(1, 'rgba(255,222,140,.85)'); x.fillStyle = g; x.fillRect(AX, gy - 70, AW, 82); }
+      x.restore(); arch(x, 8); x.strokeStyle = '#E3BE6A'; x.lineWidth = 7; x.stroke(); x.restore();
+      var ka = Math.min(vdOut((lt - .3)/.45), vdClamp((PER - lt)/.3)); vdText(x, L[i], VW/2, 1064 + (1 - ka)*16, 54, '#FFFFFF', {al:'center', disp:1, a:ka, max:620});
+      fall(x, t); toran(x, t); return; }
+    toran(x, t); vdEnd(x, tp - n*PER, p, S[0], {ink:'#FFF6E8', sub:'#E0B7AE', gold:'#F2CB74', btn:'#F2CB74', btnInk:'#4A0818', r:190}, kind);
+  }};
+}
+
+/* 3. magazine: ivory paper, a colour block taken from the photo, big numbers */
+function vdTone(im){ // the strongest colour of the middle of the photo, made a little deeper
+  var c = vdSmall(im, 40), y = c.getContext('2d'), best = [120, 40, 60], bs = 0; try { var d = y.getImageData(0, 0, c.width, c.height).data, bins = {};
+    for (var i = 0; i < d.length; i += 4){ var px = (i/4) % c.width / c.width, r = d[i], g = d[i+1], b = d[i+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b), s = mx - mn; if (px < .2 || px > .8 || s < 40) continue; var h = mx === r ? ((g - b)/s + 6) % 6 : mx === g ? (b - r)/s + 2 : (r - g)/s + 4, skin = h > .2 && h < .95 && s < 120, k = Math.round(h*2), o = bins[k] || (bins[k] = [0,0,0,0]), w = s * (skin ? .15 : 1); o[0] += r*w; o[1] += g*w; o[2] += b*w; o[3] += w; }
+    for (var k2 in bins) if (bins[k2][3] > bs){ bs = bins[k2][3]; best = bins[k2].slice(0, 3).map(function(v){ return v/bins[k2][3]; }); } } catch(e){}
+  var lum = (.3*best[0] + .59*best[1] + .11*best[2]), f = lum > 105 ? 105/lum : 1; return 'rgb(' + best.map(function(v){ return Math.round(v*f); }).join(',') + ')';
+}
+function vdAndaaz(p, kind, imgs){
+  var S = vdShots(imgs, 5).slice(0, 8), L = vdLines(p, S), INTRO = 2.4, END = 4.6, PER = vdPer(S.length, 2.8, INTRO, END), n = S.length, cues = S.map(function(s, i){ return [INTRO + i*PER - .1, 'whoosh']; }), tone = S.map(function(s){ return vdTone(s.im); }), PAPER = '#FBF8F2', INK = '#0B1626';
+  function page(x, i, lt, live){
+    var left = i % 2 === 0, w = 520, h = 790, a = left ? 0 : VW - w, b = 130, k = !live || i === 0 ? 1 : vdClamp(.35 + vdIO(lt/.75)), bx = left ? VW - 300 : 0;
+    x.fillStyle = PAPER; x.fillRect(0, 0, VW, VH); x.fillStyle = tone[i]; var bh = 960*(live && i ? vdOut(lt/.6) : 1); x.fillRect(bx, left ? 0 : 960 - bh, 300, bh);
+    x.save(); x.beginPath(); if (left) x.rect(a, b, w*k, h); else x.rect(a + w*(1 - k), b, w*k, h); x.clip(); vdPhoto(x, S[i], a, b, w, h, 1.1 - .07*vdClamp(lt/PER)); x.restore();
+    var nk = vdBack((lt - .35)/.5), nx = left ? VW - 100 : 100; x.save(); x.globalAlpha = vdClamp((lt - .35)/.2); x.translate(nx, 330); x.scale(nk, nk); vdText(x, String(i + 1), 0, 60, 230, '#FFFFFF', {al:'center', disp:1}); x.restore();
+    var ka = vdOut((lt - .5)/.45); vdText(x, L[i], left ? 44 : VW - 44, 1030 + (1 - ka)*24, 62, INK, {al:left ? 'left' : 'right', disp:1, a:ka, max:630});
+    x.fillStyle = 'rgba(11,22,38,.18)'; x.fillRect(44, 1076, VW - 88, 3); x.fillStyle = tone[i]; x.fillRect(44, 1075, (VW - 88)*vdClamp((i + lt/PER)/n), 5);
+    vdText(x, 'DIAMOND FASHIONS', left ? 44 : VW - 44, 1120, 24, INK, {al:left ? 'left' : 'right', a:.75});
+  }
+  return {total:INTRO + n*PER + END, cues:cues, still:INTRO + 1.6, frame:function(x, t){
+    if (t < INTRO){ x.fillStyle = PAPER; x.fillRect(0, 0, VW, VH); x.fillStyle = tone[0]; x.fillRect(0, 0, VW*vdOut(t/.6), 700); var k = vdOut((t - .2)/.6);
+      vdText(x, String(n), 60, 640, 560, '#FFFFFF', {disp:1, a:k}); vdText(x, 'अंदाज़', VW - 60, 640, 120, '#FFFFFF', {al:'right', disp:1, a:(t - .5)/.4}); vdTitle(x, p, 60, 820, 72, INK, {disp:1, a:(t - .6)/.4, max:600}); vdText(x, kind === 'low' ? 'कुछ ही पीस बचे' : 'नया माल', 60, 970, 38, INK, {a:(t - .8)/.4}); return; }
+    var tp = t - INTRO, i = Math.floor(tp/PER);
+    if (i < n){ var lt = tp - i*PER, f = vdIO(lt/.6); if (f >= 1){ page(x, i, lt, true); return; } // the new page slides over the old one
+      if (i) page(x, i - 1, PER, false); else { x.fillStyle = PAPER; x.fillRect(0, 0, VW, VH); x.fillStyle = tone[0]; x.fillRect(0, 0, VW, 700); }
+      x.fillStyle = 'rgba(11,22,38,' + .25*f + ')'; x.fillRect(0, 0, VW, VH); x.save(); x.translate((i % 2 ? -1 : 1)*VW*(1 - f), 0); x.beginPath(); x.rect(0, 0, VW, VH); x.clip(); page(x, i, lt, true); x.restore(); return; }
+    x.fillStyle = PAPER; x.fillRect(0, 0, VW, VH); x.fillStyle = tone[0]; x.fillRect(0, 0, VW, 360); vdEnd(x, tp - n*PER, p, S[0], {ink:INK, sub:'#6B6F78', gold:'#8A6414', btn:INK, btnInk:'#FFFFFF'}, kind);
+  }};
+}
+
+/* 4. one design, all colours */
+var VCOLORS = [['लाल','Red','#C4122F'],['मरून','Maroon','#7A1024'],['गुलाबी','Pink','#D93A7C'],['नारंगी','Orange','#E4711B'],['पीला','Yellow','#E6B31E'],['हरा','Green','#1E7F4B'],['तोतिया','Parrot green','#7FB02C'],['फ़िरोज़ी','Turquoise','#1597A5'],['नीला','Blue','#2553B5'],['नेवी','Navy','#1D2F6B'],['बैंगनी','Purple','#6E3596'],['रानी','Magenta','#B5147C']];
+function vdRang(p, kind, imgs, opt){
+  var C = (opt && opt.colors) || [], n = C.length, INTRO = 2.6, GRID = 4, END = 4.4, PER = vdPer(Math.max(1, n), n > 6 ? 2 : 2.5, INTRO, GRID + END), cues = C.map(function(c, i){ return [INTRO + i*PER - .1, 'whoosh']; });
+  function tint(hex, k){ var v = parseInt(hex.slice(1), 16); return 'rgb(' + [v >> 16, v >> 8 & 255, v & 255].map(function(q){ return Math.round(q + (255 - q)*k); }).join(',') + ')'; }
+  var S = C.map(function(c){ return {im:c.im, ay:0}; }), changed = C.some(function(c){ return c.made; });
+  function bars(x, i, f, y){ var w = Math.min(70, (VW - 80)/n - 10), tw = n*(w + 10) - 10, s = (VW - tw)/2; C.forEach(function(c, k){ var on = k === i ? f : 0; x.fillStyle = c.hex; vdRound(x, s + k*(w + 10), y - on*18, w, 34 + on*18, 8); x.fill(); }); }
+  function note(x, col){ if (changed) vdText(x, 'रंग समझाने के लिए दिखाए गए हैं, असली कपड़ा थोड़ा अलग दिख सकता है', VW/2, 1262, 22, col, {al:'center', a:.8, max:680}); }
+  return {total:INTRO + n*PER + GRID + END, cues:cues, still:INTRO + 1.4, frame:function(x, t){
+    if (!n) return; var pan = t > INTRO && t < INTRO + n*PER ? .5 - .5*Math.cos(Math.max(0, t - INTRO - .8)*.62) : 0; S.forEach(function(s){ s.ay = pan; }); // tall photos: the view moves from the face to the border and back
+    var tp = t - INTRO, i = Math.floor(tp/PER), PX = 60, PY = 90, PW = 600, PH = 830;
+    if (t < INTRO){ x.fillStyle = tint(C[0].hex, .86); x.fillRect(0, 0, VW, VH); var sw = VW/n; C.forEach(function(c, k){ var h = 560*vdOut((t - k*.07)/.6); x.fillStyle = c.hex; x.fillRect(k*sw, 0, sw + 1, h); });
+      vdText(x, 'एक डिज़ाइन', VW/2, 740, 116, '#0B1626', {al:'center', disp:1, a:(t - .4)/.4, max:640}); vdText(x, n + ' रंग', VW/2, 880, 140, C[0].hex, {al:'center', disp:1, a:(t - .7)/.4}); vdTitle(x, p, VW/2, 960, 42, '#0B1626', {al:'center', a:(t - .9)/.4}); return; }
+    if (i < n){ var lt = tp - i*PER, f = vdIO(lt/.65), c = C[i], q = C[i - 1]; x.fillStyle = q ? tint(q.hex, .84) : tint(c.hex, .86); x.fillRect(0, 0, VW, VH); x.fillStyle = tint(c.hex, .84); x.fillRect(0, VH*(1 - f), VW, VH*f);
+      var z = 1.04 + .03*Math.sin(tp*.35); x.save(); vdRound(x, PX, PY, PW, PH, 26); x.clip(); vdPhoto(x, q ? S[i - 1] : S[i], PX, PY, PW, PH, z); if (q){ x.beginPath(); x.rect(PX, PY + PH*(1 - f), PW, PH*f); x.clip(); vdPhoto(x, S[i], PX, PY, PW, PH, z); x.fillStyle = 'rgba(255,255,255,' + .8*(1 - f) + ')'; x.fillRect(PX, PY + PH*(1 - f), PW, 6); } x.restore();
+      var ka = vdOut((lt - .25)/.4); vdText(x, c.name, 60, 1040 + (1 - ka)*30, 124, c.hex, {disp:1, a:ka, max:470}); vdText(x, (i + 1) + ' / ' + n, VW - 60, 1034, 40, '#0B1626', {al:'right', a:.75}); bars(x, i, vdOut(lt/.4), 1090); note(x, '#0B1626'); return; }
+    var e = tp - n*PER; x.fillStyle = '#FBF8F2'; x.fillRect(0, 0, VW, VH);
+    if (e < GRID){ var cols = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n/cols), gw = (VW - 60 - (cols - 1)*14)/cols, gh = Math.min(gw*Math.max(1.2, Math.min(2, C[0].im.height/C[0].im.width)), (830 - (rows - 1)*14)/rows), y0 = 230 + (830 - rows*gh - (rows - 1)*14)/2;
+      vdText(x, 'आपको कौन सा रंग चाहिए?', VW/2, 150, 58, '#0B1626', {al:'center', disp:1, a:e/.4});
+      C.forEach(function(c, k){ var a = vdBack((e - .15 - k*.08)/.45), r = Math.floor(k/cols), inRow = r === rows - 1 ? n - r*cols : cols, gx = (VW - inRow*gw - (inRow - 1)*14)/2 + (k % cols)*(gw + 14), gy = y0 + r*(gh + 14); if (e < .15 + k*.08) return; x.save(); x.translate(gx + gw/2, gy + gh/2); x.scale(a, a); x.save(); vdRound(x, -gw/2, -gh/2, gw, gh, 14); x.clip(); vdPhoto(x, S[k], -gw/2, -gh/2, gw, gh); x.fillStyle = c.hex; x.fillRect(-gw/2, gh/2 - 54, gw, 54); x.restore(); vdText(x, (k + 1) + '  ' + c.name, 0, gh/2 - 16, 32, vdDark(c.hex) ? '#fff' : '#0B1626', {al:'center', max:gw - 16}); x.restore(); });
+      vdText(x, 'नंबर लिखकर WhatsApp कीजिए', VW/2, 1140, 40, '#0B1626', {al:'center', a:(e - .9)/.4}); note(x, '#0B1626'); return; }
+    vdEnd(x, e - GRID, p, S[0], {ink:'#0B1626', sub:'#6B6F78', gold:'#8A6414', btn:'#0B1626', btnInk:'#fff', r:24}, kind); bars(x, -1, 0, 1180);
+  }};
+}
+function vdDark(hex){ var v = parseInt(hex.slice(1), 16); return .3*(v >> 16) + .59*(v >> 8 & 255) + .11*(v & 255) < 150; }
+
+/* colour change of the cloth only: the pixels near the tapped colour (and joined to the tapped place) turn to the new colour, light and shade stay */
+function vdLab(r, g, b){ function l(v){ v /= 255; return v <= .04045 ? v/12.92 : Math.pow((v + .055)/1.055, 2.4); } var R = l(r), G = l(g), B = l(b); function f(v){ return v > .008856 ? Math.cbrt(v) : 7.787*v + 16/116; }
+  var X = f((.4124*R + .3576*G + .1805*B)/.95047), Y = f(.2126*R + .7152*G + .0722*B), Z = f((.0193*R + .1192*G + .9505*B)/1.08883); return [116*Y - 16, 500*(X - Y), 200*(Y - Z)]; }
+function vdRgb(L, a, b, o, i){ var Y = (L + 16)/116, X = a/500 + Y, Z = Y - b/200; function f(v){ var c = v*v*v; return c > .008856 ? c : (v - 16/116)/7.787; } X = f(X)*.95047; Y = f(Y); Z = f(Z)*1.08883;
+  function g(v){ v = v <= .0031308 ? 12.92*v : 1.055*Math.pow(v, 1/2.4) - .055; return v < 0 ? 0 : v > 1 ? 255 : v*255; } o[i] = g(3.2406*X - 1.5372*Y - .4986*Z); o[i+1] = g(-.9689*X + 1.8758*Y + .0415*Z); o[i+2] = g(.0557*X - .204*Y + 1.057*Z); }
+/* seeds: [[x 0-1, y 0-1], ...]; tol: how far a shade may be from the tapped one (degrees). Returns null when the cloth has no clear colour (white, black, grey) */
+function vdMask(im, seeds, tol, offs){
+  var c = vdSmall(im, 1000), W = c.width, H = c.height, N = W*H, d = c.getContext('2d').getImageData(0, 0, W, H), D = d.data, lab = new Float32Array(N*3), i, j;
+  for (i = 0; i < N; i++){ var v = vdLab(D[i*4], D[i*4+1], D[i*4+2]); lab[i*3] = v[0]; lab[i*3+1] = v[1]; lab[i*3+2] = v[2]; }
+  var mask = new Float32Array(N), Q = 4, w = Math.ceil(W/Q), h = Math.ceil(H/Q), ok = false, ang0 = 0;
+  seeds.forEach(function(s, si){
+    var sx = Math.round(s[0]*(W - 1)), sy = Math.round(s[1]*(H - 1)), A = 0, B = 0, n = 0, R = Math.max(4, W/90|0);
+    for (var y = Math.max(0, sy - R); y <= Math.min(H - 1, sy + R); y++) for (var x = Math.max(0, sx - R); x <= Math.min(W - 1, sx + R); x++){ i = y*W + x; var ch = Math.hypot(lab[i*3+1], lab[i*3+2]); if (ch > 9){ A += lab[i*3+1]; B += lab[i*3+2]; n++; } }
+    if (n < 12 || Math.hypot(A, B)/n < 13) return; ok = true; var ang = Math.atan2(B, A), C0 = Math.hypot(A, B)/n, T = tol*Math.PI/180, E = 10*Math.PI/180, m = new Float32Array(N), low = new Uint8Array(w*h);
+    // the tapped spot may be a thread or a shadow: move to the average colour of the similar, equally strong pixels around it
+    for (var pass = 0; pass < 2; pass++){ A = B = n = 0; var RR = W*.2; for (y = Math.max(0, sy - RR|0); y < Math.min(H, sy + RR); y += 2) for (x = Math.max(0, sx - RR|0); x < Math.min(W, sx + RR); x += 2){ i = y*W + x; var a0 = lab[i*3+1], b0 = lab[i*3+2], c0 = Math.hypot(a0, b0), d0 = Math.abs(Math.atan2(b0, a0) - ang); if (d0 > Math.PI) d0 = 2*Math.PI - d0; if (c0 > C0*.6 && d0 < .4){ A += a0; B += b0; n++; } } if (n > 50){ ang = Math.atan2(B, A); C0 = Math.max(C0*.8, Math.hypot(A, B)/n); } }
+    if (!si) ang0 = ang; var hs = ang*57.3, SK = hs > 28 && hs < 58 ? 0 : hs >= 58 && hs < 100 ? Math.min(70, hs - 9) : 70; // skin: orange-brown shades of medium strength are left out, unless the cloth itself is that colour
+    var CT = C0*(.72 - tol*.008); // weaker colours than this (skin, wall) stay as they are
+    for (i = 0; i < N; i++){ var a = lab[i*3+1], b = lab[i*3+2], cr = Math.hypot(a, b), df = Math.abs(Math.atan2(b, a) - ang); if (df > Math.PI) df = 2*Math.PI - df;
+      var k = vdClamp((T + E - df)/E) * vdClamp((cr - Math.max(6, CT*(lab[i*3] < 45 ? .35 + lab[i*3]*.0144 : 1)))/7); if (k && SK){ var hd = Math.atan2(b, a)*57.3; if (hd > 28 && hd < SK && cr < 52) k *= vdClamp((cr - 44)/8) + vdClamp((hd - SK + 5)/5); if (k > 1) k = 1; } m[i] = k; if (k > .35) low[(i/W/Q|0)*w + ((i % W)/Q|0)] = 1; }
+    var grow = new Uint8Array(w*h); for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (low[y*w + x]) for (var yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (var xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) grow[yy*w + xx] = 1;
+    var seen = new Uint8Array(w*h), st = [Math.min(h - 1, sy/Q|0)*w + Math.min(w - 1, sx/Q|0)]; grow[st[0]] = 1; seen[st[0]] = 1;
+    while (st.length){ j = st.pop(); x = j % w; y = j/w|0; if (x && grow[j-1] && !seen[j-1]){ seen[j-1] = 1; st.push(j-1); } if (x < w-1 && grow[j+1] && !seen[j+1]){ seen[j+1] = 1; st.push(j+1); } if (y && grow[j-w] && !seen[j-w]){ seen[j-w] = 1; st.push(j-w); } if (y < h-1 && grow[j+w] && !seen[j+w]){ seen[j+w] = 1; st.push(j+w); } }
+    for (i = 0; i < N; i++) if (m[i] > mask[i] && seen[(i/W/Q|0)*w + ((i % W)/Q|0)]) mask[i] = m[i];
+  });
+  if (!ok) return null;
+  (offs || []).forEach(function(o){ var ox = o[0]*W, oy = o[1]*H, R = W*.06; for (y = Math.max(0, oy - R|0); y < Math.min(H, oy + R); y++) for (x = Math.max(0, ox - R|0); x < Math.min(W, ox + R); x++){ var q = Math.hypot(x - ox, y - oy)/R; if (q < 1) mask[y*W + x] *= vdClamp((q - .8)*5); } });
+  var tmp = new Float32Array(N); // soft edge, so no hard outline shows
+  for (i = 0; i < N; i++){ x = i % W; tmp[i] = (mask[i]*2 + mask[x ? i-1 : i] + mask[x < W-1 ? i+1 : i])/4; } for (i = 0; i < N; i++) mask[i] = (tmp[i]*2 + tmp[i >= W ? i-W : i] + tmp[i < N-W ? i+W : i])/4;
+  var sL = 0, sC = 0, sw = 0; for (i = 0; i < N; i++) if (mask[i] > .5){ sL += lab[i*3]; sC += Math.hypot(lab[i*3+1], lab[i*3+2]); sw++; }
+  return {W:W, H:H, D:D, lab:lab, mask:mask, ang:ang0, L:sw ? sL/sw : 50, C:sw ? sC/sw : 30, share:sw/N};
+}
+function vdRecolor(M, hex){
+  var v = parseInt(hex.slice(1), 16), T = vdLab(v >> 16, v >> 8 & 255, v & 255), rot = Math.atan2(T[2], T[1]) - M.ang, ca = Math.cos(rot), sa = Math.sin(rot), ck = Math.max(.45, Math.min(2, Math.hypot(T[1], T[2])/M.C*.94)), lk = Math.max(.36, Math.min(1.55, T[0]/M.L));
+  var c = document.createElement('canvas'); c.width = M.W; c.height = M.H; var y = c.getContext('2d'), out = y.createImageData(M.W, M.H), O = out.data, N = M.W*M.H, t = [0,0,0];
+  for (var i = 0; i < N; i++){ var k = M.mask[i], q = i*4; O[q+3] = 255; if (k < .01){ O[q] = M.D[q]; O[q+1] = M.D[q+1]; O[q+2] = M.D[q+2]; continue; }
+    var L = M.lab[i*3], a = M.lab[i*3+1], b = M.lab[i*3+2], L2 = lk <= 1 ? L*lk : 100 - (100 - L)*Math.pow((100 - T[0])/(100 - Math.min(95, M.L)), .85); // brighter colours: lift without burning the folds
+    vdRgb(L2, (a*ca - b*sa)*ck, (a*sa + b*ca)*ck, t, 0); O[q] = M.D[q] + (t[0] - M.D[q])*k; O[q+1] = M.D[q+1] + (t[1] - M.D[q+1])*k; O[q+2] = M.D[q+2] + (t[2] - M.D[q+2])*k; }
+  y.putImageData(out, 0, 0); return c;
+}
+function vdNearest(ang, L){ var best = VCOLORS[0], bd = 1e9; VCOLORS.forEach(function(c){ var v = parseInt(c[2].slice(1), 16), T = vdLab(v >> 16, v >> 8 & 255, v & 255), df = Math.abs(Math.atan2(T[2], T[1]) - ang); if (df > Math.PI) df = 2*Math.PI - df; var s = df*60 + Math.abs(T[0] - L)*.5; if (s < bd){ bd = s; best = c; } }); return best; }
+
+/* choose cloth and colours for "one design, all colours"; done(colors) starts the video */
+function rangPanel(p, done){
+  var offs = [], mode = 'add', wrap = el('div'), photos = (p.photos || []).slice(0, 10), pi = 0, seeds = [[.5,.62]], tol = 26, M = null, im = null, picked = {}, real = {}, own = null;
+  var cv = el('canvas',{style:'width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:#eee;touch-action:manipulation;cursor:crosshair'}), msg = el('p',{'class':'small muted'}), prev = el('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0'}), goB, chips = el('div',{'class':'chips',style:'margin:6px 0'});
+  wrap.appendChild(el('p',{style:'margin:4px 0;font-weight:600',text:SL('1. फ़ोटो में कपड़े पर उंगली रखें','1. Tap the cloth in the photo')}));
+  wrap.appendChild(el('p',{'class':'muted small',style:'margin:0 0 6px',text:SL('जहाँ उंगली रखेंगे, वही रंग बदलेगा। कोई हिस्सा छूट जाए तो उस पर भी रखें। चेहरा या दीवार बदल जाए तो "यहाँ नहीं बदलना" चुनकर उस पर रखें।','The colour you tap is the one that changes. If a part is missed, tap it too. If the face or wall changes, choose "Leave this alone" and tap there.')}));
+  if (photos.length > 1){ var tr = el('div',{'class':'row',style:'gap:6px;flex-wrap:nowrap;overflow:auto;margin-bottom:6px'}); photos.forEach(function(s, i){ tr.appendChild(el('img',{src:s,alt:SL('फ़ोटो ','Photo ') + (i+1),style:'width:52px;height:68px;object-fit:cover;border-radius:6px;cursor:pointer;flex:none',onclick:function(){ pi = i; seeds = [[.5,.62]]; offs = []; own = null; load(); }})); }); wrap.appendChild(tr); }
+  var mb = [['add', '✋ रंग बदलना है', '✋ Change this'], ['off', '🚫 यहाँ नहीं बदलना', '🚫 Leave this alone']].map(function(m){ return el('button',{'class':'chip',type:'button','aria-pressed':m[0] === mode ? 'true' : 'false',text:SL(m[1], m[2]),onclick:function(){ mode = m[0]; mb.forEach(function(b){ b.setAttribute('aria-pressed', b === this ? 'true' : 'false'); }, this); }}); });
+  wrap.appendChild(el('div',{'class':'chips',style:'margin:0 0 6px'}, mb)); wrap.appendChild(cv);
+  wrap.appendChild(el('div',{'class':'row',style:'margin:6px 0;gap:8px'},[ el('span',{'class':'small',text:SL('कम','Less')}), el('input',{type:'range',min:'10',max:'60',value:String(tol),'aria-label':SL('कितना कपड़ा बदले','How much cloth changes'),style:'flex:1',onchange:function(e){ tol = +e.target.value; work(); }}), el('span',{'class':'small',text:SL('ज़्यादा कपड़ा','More cloth')}), el('button',{'class':'btn b-line b-sm',type:'button',text:SL('फिर से चुनें','Choose again'),onclick:function(){ seeds = []; offs = []; M = null; own = null; show(); msg.textContent = SL('कपड़े पर उंगली रखें','Tap the cloth'); refresh(); }}) ]));
+  wrap.appendChild(msg);
+  wrap.appendChild(el('p',{style:'margin:10px 0 2px;font-weight:600',text:SL('2. दुकान में जो रंग हैं, वही चुनें','2. Choose only the colours you have in the shop')})); wrap.appendChild(chips); wrap.appendChild(prev);
+  if (photos.length > 1){ var det = el('details',{style:'margin:8px 0'},[ el('summary',{style:'cursor:pointer;min-height:40px;display:flex;align-items:center',text:SL('▸ किसी रंग की असली फ़ोटो है? यहाँ बताइए','▸ Have a real photo of a colour? Set it here')}) ]);
+    photos.forEach(function(s, i){ var sel = el('select',{style:'min-height:40px;border-radius:8px;flex:1'}, [el('option',{value:'',text:SL('— रंग चुनें —','— choose colour —')})].concat(VCOLORS.map(function(c){ return el('option',{value:c[0],text:SL(c[0], c[1])}); }))); sel.onchange = function(){ for (var k in real) if (real[k] === i) delete real[k]; if (sel.value) real[sel.value] = i; refresh(); }; det.appendChild(el('div',{'class':'row',style:'margin:4px 0;gap:8px;flex-wrap:nowrap'},[ el('img',{src:s,alt:'',style:'width:44px;height:58px;object-fit:cover;border-radius:6px'}), sel ])); });
+    wrap.appendChild(det); }
+  goB = el('button',{'class':'btn b-gold',type:'button',style:'width:100%',disabled:'disabled',onclick:function(){ goB.disabled = true; list().then(done); }}); wrap.appendChild(goB);
+  VCOLORS.forEach(function(c){ var b = el('button',{'class':'chip',type:'button','aria-pressed':'false',onclick:function(){ picked[c[0]] = !picked[c[0]]; refresh(); }},[ el('span',{style:'display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;background:' + c[2]}), SL(c[0], c[1]) ]); b._c = c; chips.appendChild(b); });
+  function show(){ if (!im) return; cv.width = im.width; cv.height = im.height; var x = cv.getContext('2d'); x.drawImage(im, 0, 0); seeds.forEach(function(s){ var r = im.width*.022; x.lineWidth = r*.35; x.strokeStyle = '#fff'; x.fillStyle = 'rgba(11,22,38,.55)'; x.beginPath(); x.arc(s[0]*im.width, s[1]*im.height, r, 0, 7); x.fill(); x.stroke(); }); offs.forEach(function(s){ x.lineWidth = im.width*.008; x.strokeStyle = '#E5484D'; x.beginPath(); x.arc(s[0]*im.width, s[1]*im.height, im.width*.06, 0, 7); x.stroke(); }); }
+  function work(){ show(); if (!seeds.length || !im) return; msg.textContent = SL('कपड़ा पहचान रहे हैं…','Finding the cloth…'); setTimeout(function(){
+      try { M = vdMask(im, seeds, tol, offs); } catch(e){ M = null; msg.textContent = SL('यह फ़ोटो पढ़ी नहीं जा सकी, दूसरी चुनें','This photo could not be read, choose another'); return; }
+      if (!M){ msg.textContent = SL('यहाँ साफ़ रंग नहीं मिला। रंगीन हिस्से पर उंगली रखें। सफ़ेद और काले कपड़े का रंग नहीं बदलता।','No clear colour here. Tap a coloured part. White and black cloth cannot be changed.'); own = null; refresh(); return; }
+      var nr = vdNearest(M.ang, M.L); if (!own || own[0] !== nr[0]){ if (own) picked[own[0]] = false; own = nr; picked[own[0]] = true; }
+      msg.textContent = SL('फ़ोटो का ' + Math.round(M.share*100) + '% हिस्सा कपड़ा माना गया। इसका रंग: ' + own[0], Math.round(M.share*100) + '% of the photo is taken as cloth. Its colour: ' + own[1]); refresh(); }, 30); }
+  function list(){ // own colour keeps the untouched photo
+    var cs = VCOLORS.filter(function(c){ return real[c[0]] !== undefined || (picked[c[0]] && M); }); cs.sort(function(a, b){ return (own && b[0] === own[0] ? 1 : 0) - (own && a[0] === own[0] ? 1 : 0); });
+    return Promise.all(cs.map(function(c){ if (real[c[0]] !== undefined) return loadImg(photos[real[c[0]]]).then(function(r){ return r && {name:c[0], hex:c[2], im:vdSmall(r, 1000)}; }); if (own && c[0] === own[0]) return {name:c[0], hex:c[2], im:vdSmall(im, 1000)}; return {name:c[0], hex:c[2], im:vdRecolor(M, c[2]), made:true}; })).then(function(a){ return a.filter(Boolean); }); }
+  var seq = 0;
+  function refresh(){ [].forEach.call(chips.children, function(b){ b.setAttribute('aria-pressed', picked[b._c[0]] || real[b._c[0]] !== undefined ? 'true' : 'false'); });
+    var my = ++seq; list().then(function(cs){ if (my !== seq) return; prev.innerHTML = ''; cs.forEach(function(c){ var s = vdSmall(c.im, 260); s.style.cssText = 'width:100%;border-radius:6px;display:block'; prev.appendChild(el('div',{style:'text-align:center;font-size:13px'},[ s, SL(c.name, (VCOLORS.filter(function(v){ return v[0] === c.name; })[0] || [])[1] || c.name) ])); });
+      goB.disabled = cs.length < 2; goB.textContent = cs.length < 2 ? SL('कम से कम 2 रंग चुनें','Choose at least 2 colours') : '🎨 ' + SL(cs.length + ' रंगों का वीडियो बनाएँ','Make the video with ' + cs.length + ' colours'); }); }
+  function load(){ msg.textContent = '…'; loadImg(photos[pi]).then(function(r){ if (!r){ msg.textContent = SL('फ़ोटो नहीं खुली','The photo did not open'); return; } im = vdSmall(r, 1000); work(); }); }
+  cv.onclick = function(e){ var r = cv.getBoundingClientRect(), k = Math.min(r.width/cv.width, r.height/cv.height), ox = (r.width - cv.width*k)/2, oy = (r.height - cv.height*k)/2, a = (e.clientX - r.left - ox)/k/cv.width, b = (e.clientY - r.top - oy)/k/cv.height; if (a < 0 || b < 0 || a > 1 || b > 1) return; if (mode === 'off') offs.push([a, b]); else { if (seeds.length === 1 && seeds[0][0] === .5 && seeds[0][1] === .62) seeds = []; seeds.push([a, b]); } work(); };
+  load(); return wrap;
+}
+var VDFN = {shoot:vdShoot, shaadi:vdShaadi, andaaz:vdAndaaz, rang:vdRang};
+function makeDesignVideo(p, kind, style, onProgress){
+  var type = vidType();
+  if (!type && !wcOk()) return Promise.reject(new Error(SL('यह ब्राउज़र वीडियो नहीं बना सकता। Chrome में Admin खोलें।','This browser cannot make videos. Open Admin in Chrome.')));
+  return Promise.all([Promise.all((p.photos || []).slice(0, 10).map(loadImg)), vdFonts()]).then(function(r){
+    var imgs = r[0].filter(Boolean).map(function(im){ return vdSmall(im, 1600); }); if (!imgs.length) throw new Error(SL('फ़ोटो नहीं है','No photos'));
+    var d = VDFN[style](p, kind, imgs, VOPT), c = document.createElement('canvas'); c.width = VW; c.height = VH; var x = c.getContext('2d'); VCUES = d.cues || [];
+    function end(){ VCUES = []; }
+    return recordCanvas(c, d.total, function(t){ x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; d.frame(x, t); }, onProgress, 4000000, type).then(function(v){ end(); return v; }, function(e){ end(); throw e; });
+  });
+}
+/* small pictures of the new designs, made from this product's own photos */
+function designCards(p, kind, pick){
+  var g = el('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0'}), cs = {};
+  VDESIGNS.forEach(function(d){ var c = el('canvas',{width:'180',height:'320',style:'width:100%;aspect-ratio:9/16;border-radius:8px;background:#E9E3D6;display:block'}); cs[d[0]] = c;
+    g.appendChild(el('button',{type:'button',style:'border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:5px;cursor:pointer;font:inherit;font-size:13px;line-height:1.3;text-align:center;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start',onclick:function(){ pick(d[0], this); }},[ c, el('span',{style:'display:block;margin-top:4px;font-weight:600',text:SL(d[1], d[2])}) ])); });
+  Promise.all([Promise.all((p.photos || []).slice(0, 5).map(loadImg)), vdFonts()]).then(function(r){ var imgs = r[0].filter(Boolean).map(function(im){ return vdSmall(im, 700); }); if (!imgs.length) return;
+    VDESIGNS.forEach(function(d){ try { var big = document.createElement('canvas'); big.width = VW; big.height = VH; var opt = d[0] === 'rang' ? {colors:VCOLORS.filter(function(c, i){ return [0,8,5,4,10].indexOf(i) >= 0; }).map(function(c){ return {name:c[0], hex:c[2], im:imgs[0]}; })} : null, v = VDFN[d[0]](p, kind, imgs, opt), x = big.getContext('2d'); if (d[0] === 'rang') v.still = 2.3; v.frame(x, v.still); cs[d[0]].getContext('2d').drawImage(big, 0, 0, 180, 320); } catch(e){ try { console.warn(e); } catch(z){} } }); });
+  return g;
+}
 function makeAnyVideo(p, kind, style, onProgress, music, voice, useDirector){
   style = style || (meta && meta.vstyle) || 'cam60';
-  VMUSIC = music || (meta && meta.music) || 'festive';
+  VMUSIC = music || vdMusic(style) || (meta && meta.music) || 'festive';
   if (!voice) voice = {mode: (meta && meta.voice === 'ai' && hasVoiceKey()) ? 'ai' : 'none'};
   VVOICE = null;
   var getVoice = voice.mode === 'mic' && voice.rec ? Promise.resolve(voice.rec.data)
@@ -2893,14 +3221,15 @@ function makeAnyVideo(p, kind, style, onProgress, music, voice, useDirector){
   }).then(function(plan){
     var p2 = p;
     if (plan){ p2 = Object.assign({}, p, {photos: plan.order.map(function(n){ return p.photos[n]; })}); VPLAN = {caps: plan.caps};
-      if (plan.music && !music) VMUSIC = plan.music; }
+      if (plan.music && !music && !vdMusic(style)) VMUSIC = plan.music; }
     else VPLAN = null;
-    return makeAnyVideo2(p2, kind, style, onProgress).then(function(v){ VPLAN = null; return v; }, function(e){ VPLAN = null; throw e; });
+    return loadMusicFile(VMUSIC).then(function(){ return makeAnyVideo2(p2, kind, style, onProgress); }).then(function(v){ VPLAN = null; return v; }, function(e){ VPLAN = null; throw e; });
   });
 }
 function makeAnyVideo2(p, kind, style, onProgress){
   if (style === 'cam60') return makeCameraVideo(p, kind, 60, onProgress);
   if (style === 'cam30') return makeCameraVideo(p, kind, 30, onProgress);
+  if (VDFN[style] && (style !== 'rang' || (VOPT && VOPT.colors))) return makeDesignVideo(p, kind, style, onProgress);
   return makeVideo(p, kind, onProgress);
 }
 
@@ -2913,7 +3242,7 @@ function videoDialog(p){
   var lft = pcsLeft(p), kind = lft !== null && lft > 0 && lft <= ((meta && meta.low) || 3) ? 'low' : 'new';
   var pickRow = el('div',{'class':'row',style:'margin:8px 0'});
   var musSel = el('select',{style:'min-height:40px;border-radius:8px;width:100%;margin-bottom:6px'}, MUSIC_STYLES.map(function(m){ return el('option',{value:m[0],text:'🎵 '+(LANG==='en'?m[1]:m[2])}); }));
-  musSel.value = (meta && meta.music) || 'festive';
+  musSel.insertBefore(el('option',{value:'auto',text:'🎵 '+SL('डिज़ाइन के हिसाब से (अपने-आप)','Matches the design (automatic)')}), musSel.firstChild); musSel.value = 'auto';
   box.appendChild(el('p',{'class':'muted small',style:'margin-bottom:4px',text:SL('संगीत (हमारा अपना बनाया, कॉपीराइट-फ़्री)','Music (made by us, copyright-free)')})); box.appendChild(musSel);
   var vSel = el('select',{style:'min-height:40px;border-radius:8px;width:100%;margin-bottom:6px'}, [
     el('option',{value:'none',text:'🔇 '+SL('बिना आवाज़ (सिर्फ़ संगीत)','No voice (music only)')}),
@@ -2951,30 +3280,40 @@ function videoDialog(p){
   var dirChk = el('input',{type:'checkbox',checked:(meta && meta.geminiKey && meta.director !== false) ? 'checked' : null,disabled:(meta && meta.geminiKey) ? null : 'disabled'});
   box.appendChild(el('label',{'class':'row',style:'margin:10px 0 4px;flex-wrap:nowrap;align-items:flex-start;gap:8px'},[ dirChk, ' 🎬 '+SL('Gemini डायरेक्टर: फ़ोटो का सही क्रम, हर फ़ोटो पर छोटी हिंदी लाइन और सही संगीत','Gemini director: best photo order, a short Hindi line on each photo and the right music')+((meta && meta.geminiKey) ? '' : SL(' — सेटिंग में Gemini key चाहिए',' — needs the Gemini key in Settings')) ]));
   box.appendChild(el('p',{'class':'muted small',text:SL('कैसा वीडियो चाहिए?','Which kind of video?')}));
+  function start(style, bt, colors){
+    if ((vSel.value === 'mic' || vSel.value === 'file') && !micRec){ alert(SL('पहले आवाज़ रिकॉर्ड करें, या "बिना आवाज़" चुनें','Record the voice first, or choose "No voice"')); return; }
+    if (hiP && vSel.value === 'ai'){ hiMsg.textContent = SL('हिंदी पूरा होते ही वीडियो बनेगा…','The video starts as soon as the Hindi is ready…'); hiP.then(function(){ start(style, bt, colors); }); return; }
+    if (style === 'rang' && !colors){ pickRow.hidden = true; pickRow.style.display = 'none'; cards.style.display = 'none'; askP.style.display = 'none'; rp = el('div'); rp.appendChild(el('button',{'class':'btn b-line b-sm',type:'button',text:'← '+SL('दूसरा डिज़ाइन','Another design'),onclick:function(){ rp.remove(); pickRow.hidden = false; pickRow.style.display = ''; cards.style.display = 'grid'; askP.style.display = ''; }})); rp.appendChild(rangPanel(p, function(cs){ start('rang', null, cs); })); box.appendChild(rp); rp.scrollIntoView({block:'start'}); return; }
+    VOPT = colors ? {colors:colors} : null;
+    var mv = musSel.value, vo = {mode:vSel.value === 'file' ? 'mic' : vSel.value, rec:micRec, text:scriptTa.value}; if (rp) rp.remove(); pickRow.remove(); cards.remove(); askP.remove(); musSel.disabled = true; vSel.disabled = true; vBox.remove(); box.appendChild(msg); go(style, mv, vo);
+  }
+  var rp = null, askP = box.lastChild, cards = designCards(p, kind, start); box.appendChild(cards);
   [['cam60', SL('🎥 कैमरा स्टाइल · 1 मिनट','🎥 Camera style · 1 min')], ['cam30', SL('🎥 कैमरा स्टाइल · 30 सेकंड','🎥 Camera style · 30 sec')], ['slide', SL('🖼 स्लाइड शो · 20 सेकंड','🖼 Slideshow · 20 sec')]].forEach(function(o){
-    pickRow.appendChild(el('button',{'class':'btn '+(o[0]==='cam60'?'b-gold':'b-line'),type:'button',text:o[1],onclick:function(){ if ((vSel.value === 'mic' || vSel.value === 'file') && !micRec){ alert(SL('पहले आवाज़ रिकॉर्ड करें, या "बिना आवाज़" चुनें','Record the voice first, or choose "No voice"')); return; } if (hiP && vSel.value === 'ai'){ var bt = this; hiMsg.textContent = SL('हिंदी पूरा होते ही वीडियो बनेगा…','The video starts as soon as the Hindi is ready…'); hiP.then(function(){ bt.click(); }); return; }
-      var mv = musSel.value, vo = {mode:vSel.value === 'file' ? 'mic' : vSel.value, rec:micRec, text:scriptTa.value}; pickRow.remove(); musSel.disabled = true; vSel.disabled = true; vBox.remove(); box.appendChild(msg); go(o[0], mv, vo); }})); });
+    pickRow.appendChild(el('button',{'class':'btn b-line',type:'button',text:o[1],onclick:function(){ start(o[0], this); }})); });
   box.appendChild(pickRow);
   msg.textContent = SL('बनते समय यह स्क्रीन खुली रखें, फ़ोन लॉक न करें।','Keep this screen open while it is made; do not lock the phone.');
   function go(style, music, vo){
   msg.textContent = vo.mode === 'ai' ? SL('AI आवाज़ बन रही है…','Making the AI voice…') : msg.textContent;
   window.__vidStatus = function(t){ msg.textContent = t; };
-  var dirOn = dirChk.checked, mus2 = dirOn && music === ((meta && meta.music) || 'festive') ? '' : music; // director may pick the music unless you chose a different one
+  var dirOn = dirChk.checked, mus2 = music === 'auto' ? '' : music; // automatic: the design's own music, or the director's choice
   makeAnyVideo(p, kind, style, function(pc){ msg.textContent = SL('वीडियो बन रहा है… ','Making the video… ') + pc + '%'; }, mus2, vo, dirOn).then(function(vid){
     var url = URL.createObjectURL(vid.blob);
     msg.textContent = SL('वीडियो तैयार ✓','Video ready ✓') + ' (' + Math.round(vid.blob.size/1024/1024*10)/10 + ' MB)'; msg.className = 'msg ok';
     box.appendChild(el('video',{src:url,controls:'',autoplay:'',muted:'',playsinline:'',style:'width:100%;max-height:60vh;border-radius:10px;background:#000;margin:8px 0'}));
     var acts = el('div',{'class':'row'});
     acts.appendChild(el('a',{'class':'btn b-line',href:url,download:p.code + (/mp4/.test(vid.type) ? '.mp4' : '.webm'),text:SL('⬇ डाउनलोड (WhatsApp स्टेटस के लिए)','⬇ Download (for WhatsApp status)')}));
-    if (meta && meta.pageToken){ var pb = el('button',{'class':'btn b-gold',type:'button',text:'📣 '+SL('FB/Instagram पर पोस्ट','Post to FB / Instagram'),onclick:function(){
+    var capTa = null; if (meta && meta.pageToken){ capTa = el('textarea',{'aria-label':SL('पोस्ट का टेक्स्ट','Post text'),disabled:'disabled',style:'width:100%;min-height:200px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;margin:4px 0 8px'}); capTa.value = SL('टेक्स्ट बन रहा है…','Writing the text…');
+      box.appendChild(el('p',{'class':'muted small',style:'margin:8px 0 0',text:SL('यही टेक्स्ट Facebook और Instagram पर जाएगा (बदल सकते हैं):','This text goes to Facebook and Instagram (you can edit it):')})); box.appendChild(capTa); }
+    if (meta && meta.pageToken){ var pb = el('button',{'class':'btn b-gold',type:'button',disabled:'disabled',text:'📣 '+SL('FB/Instagram पर पोस्ट','Post to FB / Instagram'),onclick:function(){
       pb.disabled = true; msg.textContent = SL('अपलोड हो रहा है… 1–3 मिनट','Uploading… 1–3 minutes'); msg.className = 'msg';
       window.__vidStatus = function(t){ msg.textContent = t; };
-      postVideo(p, kind, vid).then(function(o){ msg.textContent = SL('पोस्ट हो गया ✓','Posted ✓') + (o && o.queued ? SL(' — Instagram ने अभी Reel नहीं ली (वजह: ',' — Instagram did not take the Reel now (reason: ') + o.reelErr + SL('). Admin अपने-आप 10 मिनट, 20 मिनट… बाद फिर भेजेगा (Admin कहीं खुला हो तो)। चाहें तो नीचे वाला बटन दबाएँ।','). Admin sends it again by itself after 10 min, 20 min… (while Admin is open somewhere). Or press the button below.') : ''); msg.className = 'msg ok';
+      postVideo0(p, kind, vid, capTa.value.trim()).then(function(o){ msg.textContent = SL('पोस्ट हो गया ✓','Posted ✓') + (o && o.queued ? SL(' — Instagram ने अभी Reel नहीं ली (वजह: ',' — Instagram did not take the Reel now (reason: ') + o.reelErr + SL('). Admin अपने-आप 10 मिनट, 20 मिनट… बाद फिर भेजेगा (Admin कहीं खुला हो तो)। चाहें तो नीचे वाला बटन दबाएँ।','). Admin sends it again by itself after 10 min, 20 min… (while Admin is open somewhere). Or press the button below.') : ''); msg.className = 'msg ok';
         if (o && o.queued && o.fbVid){ var rb = el('button',{'class':'btn b-gold',type:'button',text:'↻ '+SL('Instagram पर Reel फिर से भेजें','Send the Reel to Instagram again'),onclick:function(){
           rb.disabled = true; msg.className = 'msg'; window.__vidStatus = function(t){ msg.textContent = t; };
           igReel(p, kind, vid, o.fbVid, o.cap).then(function(id){ reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== o.fbVid; }); }); msg.textContent = SL('Instagram पर Reel पोस्ट हो गई ✓','Reel posted on Instagram ✓'); msg.className = 'msg ok'; rb.remove(); },
             function(e){ msg.textContent = SL('Instagram ने फिर मना किया: ','Instagram refused again: ') + (e.message || e) + SL(' — 10-15 मिनट बाद फिर दबाएँ।',' — try again in 10-15 minutes.'); msg.className = 'msg err'; rb.disabled = false; }); }});
-          acts.appendChild(rb); } }, function(e){ msg.textContent = (e.message||e); msg.className = 'msg err'; pb.disabled = false; }); }}); acts.appendChild(pb); }
+          acts.appendChild(rb); } }, function(e){ msg.textContent = (e.message||e); msg.className = 'msg err'; pb.disabled = false; }); }}); acts.appendChild(pb);
+      captionFor(p, kind, pcsLeft(p)).then(function(c){ capTa.value = c; capTa.disabled = false; pb.disabled = false; }, function(){ capTa.value = postCaption(p, kind, pcsLeft(p)); capTa.disabled = false; pb.disabled = false; }); }
     box.appendChild(acts);
   }, function(e){ msg.textContent = e.message || e; msg.className = 'msg err'; });  }
 }
