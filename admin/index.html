@@ -480,8 +480,22 @@ function tailorCard(r){
 }
 
 /* ---------- products ---------- */
+/* Reels Instagram has not taken yet, with a button to send them now */
+function reelCard(){
+  var box = document.getElementById('reel-wait'); if (!box) return; var q = (meta && meta.reelQueue) || []; box.innerHTML = '';
+  if (!q.length) return;
+  var c = el('div',{'class':'card',style:'margin-bottom:10px'},[ el('b',{text:'📷 '+SL('Instagram पर भेजनी बाक़ी Reel','Reel still to go to Instagram')}) ]);
+  q.forEach(function(j){ var m = el('div',{'class':'small muted',text:j.err || ''}), b = el('button',{'class':'btn b-sm b-gold',type:'button',text:'↻ '+SL('अभी भेजें','Send now'),onclick:function(){
+      var p = products.filter(function(x){ return x.id === j.pid; })[0] || {id:j.pid, code:j.code, name:j.name, photos:[]};
+      b.disabled = true; m.textContent = SL('भेज रहे हैं… 1–3 मिनट','Sending… 1–3 minutes'); window.__vidStatus = function(t){ m.textContent = t; };
+      reelSendNow(p, j.kind, REEL_FILES[j.fbVid] || null, j.fbVid, j.cap, j.url).then(function(){ toast('🎬 '+(j.code||'')+SL(' की Reel Instagram पर पोस्ट हो गई',' Reel posted on Instagram')); box.innerHTML = ''; box.appendChild(el('p',{'class':'msg ok',text:(j.code||'')+SL(': Instagram पर Reel पोस्ट हो गई ✓',': Reel posted on Instagram ✓')})); },
+        function(e){ m.textContent = SL('Instagram ने मना किया: ','Instagram refused: ')+(e.message||e); b.disabled = false; }); }});
+    c.appendChild(el('div',{style:'padding:6px 0'},[ el('div',{text:(j.code||'')+' · '+(j.name||'')}), m, el('div',{style:'margin-top:4px'},[ b ]) ])); });
+  box.appendChild(c);
+}
 function drawProducts(main){
   main.appendChild(el('div',{'class':'row',style:'justify-content:space-between;margin-bottom:10px'},[ el('h2',{style:'margin:0',text:L('सामान (')+products.length+')'}), el('button',{'class':'btn b-gold',type:'button',text:L('+ नया सामान'),onclick:function(){ editProduct(null); }}) ]));
+  main.appendChild(el('div',{id:'reel-wait'})); reelCard();
   if (!products.length){
     var m = el('p',{'class':'msg'});
     main.appendChild(el('div',{'class':'card'},[ el('p',{text:L('अभी Admin में कोई सामान नहीं है। वेबसाइट पर जो सामान, फ़ोटो और दाम हैं, उन्हें एक बार यहाँ लाना होगा।')}),
@@ -2092,7 +2106,7 @@ function reelRetry(force){
   if (!job) return Promise.resolve();
   reelBusy = true;
   var p = products.filter(function(x){ return x.id === job.pid; })[0] || {id:job.pid, code:job.code, name:job.name, photos:[]};
-  return igReel(p, job.kind, REEL_FILES[job.fbVid] || null, job.fbVid, job.cap, true).then(function(id){
+  return igReel(p, job.kind, REEL_FILES[job.fbVid] || null, job.fbVid, job.cap, true, true, job.url || '').then(function(id){
     toast('🎬 ' + (job.name || job.code) + SL(' की Reel Instagram पर पोस्ट हो गई',' Reel posted on Instagram'));
     socialLog({at:now(), code:job.code, name:job.name, kind:job.kind, video:true, ig:id, ok:true, err:SL('Instagram ने Reel ' + ((job.tries||0) + 2) + 'वीं कोशिश में ली','Instagram took the Reel on try ' + ((job.tries||0) + 2))});
     return reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== job.fbVid; }); });
@@ -2107,13 +2121,13 @@ function reelRetry(force){
   }).then(function(){ reelBusy = false; }, function(){ reelBusy = false; });
 }
 /* one waiting Reel, sent now with the video file at hand; the queue is checked first so it can never go twice */
-function reelSendNow(p, kind, vid, fbVid, cap){
+function reelSendNow(p, kind, vid, fbVid, cap, url0){
   if (reelBusy) return Promise.reject(new Error(SL('Reel अभी अपने-आप भेजी जा रही है, 2 मिनट बाद देखें','The Reel is being sent right now, look again in 2 minutes')));
   reelBusy = true;
   return metaRef().get().then(function(s){
     if (!((s.exists && s.data().reelQueue) || []).some(function(x){ return x.fbVid === fbVid; })) throw new Error(SL('यह Reel अब बाक़ी नहीं है (पहले ही चली गई या छोड़ दी गई)','This Reel is no longer waiting (already sent, or dropped)'));
     return reelQueueSet(function(q){ return q.map(function(x){ return x.fbVid === fbVid ? Object.assign({}, x, {next:new Date(Date.now() + 20*60000).toISOString()}) : x; }); });
-  }).then(function(){ return igReel(p, kind, vid, fbVid, cap); }).then(function(id){
+  }).then(function(){ return igReel(p, kind, vid, fbVid, cap, true, true, url0 || ''); }).then(function(id){
     socialLog({at:now(), code:p.code, name:p.name, kind:kind, video:true, ig:id, ok:true});
     return reelQueueSet(function(q){ return q.filter(function(x){ return x.fbVid !== fbVid; }); }).then(function(){ return id; });
   }).then(function(id){ reelBusy = false; return id; }, function(e){ reelBusy = false; throw e; });
@@ -2199,6 +2213,17 @@ function drawSocial(main){
       el('button',{'class':'btn b-sm b-line',type:'button',text:'▶ '+SL('टेस्ट सूचना भेजें','Send test'),onclick:function(){ var m0 = meta; meta = Object.assign({}, meta, {osKey:oIn.value.trim()}); oMsg.textContent = '…'; oMsg.className = 'msg';
         osSend('Diamond Fashions', SL('टेस्ट सूचना ✓','Test notification ✓'), 'https://diamondfashions.in/').then(function(j){ meta = m0; oMsg.textContent = SL('भेज दी गई ✓','Sent ✓') + (j.recipients ? ' (' + j.recipients + ')' : ''); oMsg.className = 'msg ok'; }, function(e){ meta = m0; oMsg.textContent = e.message; oMsg.className = 'msg err'; }); }}) ]));
     oc.appendChild(oMsg); card.appendChild(oc);
+    var cc = el('div',{style:'margin:0 0 10px 26px;padding:10px;border:1px dashed var(--line);border-radius:10px'}), cInS = 'width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin-top:6px';
+    cc.appendChild(el('b',{text:'📷 '+SL('Instagram Reel के लिए वीडियो की जगह (Cloudinary, मुफ़्त)','Video space for Instagram Reels (Cloudinary, free)') + (meta.cldName && meta.cldPreset ? ' ✅' : '')}));
+    cc.appendChild(el('p',{'class':'muted small',style:'margin:4px 0',text:SL('Instagram वीडियो को एक सार्वजनिक लिंक से खुद उठाता है। cloudinary.com पर मुफ़्त खाता बनाएँ → Settings → Upload → Upload presets → Add → Signing mode: Unsigned → Save। फिर Cloud name और preset का नाम यहाँ डालें (ये पासवर्ड नहीं हैं)।','Instagram fetches the video from a public link. Make a free account at cloudinary.com → Settings → Upload → Upload presets → Add → Signing mode: Unsigned → Save. Then enter the cloud name and the preset name here (they are not passwords).')}));
+    var cN = el('input',{type:'text','aria-label':'Cloud name',placeholder:'Cloud name',autocomplete:'off',value:meta.cldName||'',style:cInS}), cP = el('input',{type:'text','aria-label':'Upload preset',placeholder:'Upload preset (Unsigned)',autocomplete:'off',value:meta.cldPreset||'',style:cInS}), cM = el('p',{'class':'msg'});
+    cc.appendChild(cN); cc.appendChild(cP);
+    cc.appendChild(el('div',{'class':'row',style:'margin-top:6px'},[ el('button',{'class':'btn b-sm b-gold',type:'button',text:SL('जाँचें और सेव करें','Test and save'),onclick:function(){
+      var n = cN.value.trim(), pr = cP.value.trim(); if (!n && !pr){ metaRef().set({cldName:'', cldPreset:''},{merge:true}); return; } cM.textContent = '…'; cM.className = 'msg';
+      var fd = new FormData(); fd.append('file', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'); fd.append('upload_preset', pr);
+      fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(n) + '/image/upload', {method:'POST', body:fd}).then(function(r){ return r.json(); }).then(function(j){ if (!j || j.error || !j.secure_url) throw new Error((j && j.error && j.error.message) || 'error');
+        return metaRef().set({cldName:n, cldPreset:pr},{merge:true}); }).then(function(){ cM.textContent = SL('चल रहा है, सेव हो गया ✓','Works, saved ✓'); cM.className = 'msg ok'; }, function(e){ cM.textContent = SL('नहीं चला: ','Did not work: ') + (e.message || e); cM.className = 'msg err'; }); }}) ]));
+    cc.appendChild(cM); card.appendChild(cc);
     card.appendChild(chk('fb', SL('Facebook पेज पर पोस्ट','Post on Facebook Page')));
     card.appendChild(chk('ig', SL('Instagram पर पोस्ट','Post on Instagram')));
     card.appendChild(el('div',{'class':'field',style:'max-width:260px;margin-top:8px'},[ el('label',{text:SL('कितने पीस बचने पर पोस्ट हो','Post when pieces left are at or below')}),
@@ -2669,9 +2694,18 @@ function postIgCarousel(p, kind, cap){
   }).then(function(pub){ return pub.id; });
 }
 /* upload the video to the Facebook Page, then reuse it as an Instagram Reel */
-/* Instagram Reel from our video. Way 1: send the MP4 file itself (resumable upload). Way 2: let Instagram fetch Facebook's copy (video_url), tried a few times,
-   because Instagram often refuses once with a temporary error (2207076) and accepts later. */
-function igReel(p, kind, vid, fbVideoId, cap, quick){
+/* Instagram Reel from our video. Instagram fetches the MP4 itself from a public link:
+   1. our own copy on Cloudinary (free account, set up once in Settings), 2. a ready file on the shop website (/reels/CODE.mp4, only for a Reel that is waiting),
+   3. Facebook's copy, which Instagram often refuses with error 2207076. (Sending the file straight to rupload.facebook.com does not work from a web page: Meta allows it only from servers.) */
+var REEL_URLS = {}; // Facebook video id -> public link of our copy
+function reelHost(vid){
+  var fd = new FormData(); fd.append('file', vid.blob, 'reel.mp4'); fd.append('upload_preset', meta.cldPreset);
+  return fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(meta.cldName) + '/video/upload', {method:'POST', body:fd}).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || j.error || !j.secure_url) throw new Error('Cloudinary: ' + ((j && j.error && j.error.message) || 'error')); return j.secure_url; });
+}
+function reelSiteFile(code){ var u = 'https://diamondfashions.in/reels/' + encodeURIComponent(code || '') + '.mp4';
+  return code ? fetch(u, {method:'HEAD', cache:'no-store'}).then(function(r){ return r.ok ? u : ''; }, function(){ return ''; }) : Promise.resolve(''); }
+function igReel(p, kind, vid, fbVideoId, cap, quick, waiting, url0){
   var tok = meta.pageToken, say = function(t){ if (window.__vidStatus) window.__vidStatus(t); };
   function publishWhenReady(cr){ var n = 0;
     function ready(){ return gfetch(cr.id, {fields:'status_code,status', access_token:tok}).then(function(st){
@@ -2679,15 +2713,14 @@ function igReel(p, kind, vid, fbVideoId, cap, quick){
       if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED' || ++n > 75) throw new Error('Instagram could not process the video' + (st.status ? ' — ' + st.status : ''));
       return wait(4000).then(ready); }); }
     return ready().then(function(){ return gfetch(meta.igId + '/media_publish', {creation_id:cr.id, access_token:tok}, 'POST'); }).then(function(pub){ return pub.id; }); }
-  function direct(){
-    if (!vid || !vid.blob || !/mp4/.test(vid.type || '')) return Promise.reject(new Error('no mp4'));
-    // Instagram takes only AAC sound: a phone that could only make Opus sound uses Facebook's converted copy instead
-    if (/opus/i.test(vid.type || '')) return Promise.reject(new Error('opus audio'));
-    say(SL('Instagram पर वीडियो फ़ाइल सीधे भेज रहे हैं…','Sending the video file straight to Instagram…'));
-    return gfetch(meta.igId + '/media', {media_type:'REELS', upload_type:'resumable', caption:igCaption(cap, p), share_to_feed:'true', access_token:tok}, 'POST').then(function(cr){
-      return fetch('https://rupload.facebook.com/ig-api-upload/' + cr.id, {method:'POST', headers:{'Authorization':'OAuth ' + tok, 'offset':'0', 'file_size':String(vid.blob.size)}, body:vid.blob})
-        .then(function(r){ return r.json(); }).then(function(j){ if (j && j.error) throw new Error(j.error.message || 'upload'); if (j && j.success === false) throw new Error(j.message || 'upload'); return publishWhenReady(cr); });
-    });
+  function post(url){ return gfetch(meta.igId + '/media', {media_type:'REELS', video_url:url, caption:igCaption(cap, p), share_to_feed:'true', access_token:tok}, 'POST').then(publishWhenReady); }
+  function own(){ // our own public copy
+    var known = url0 || REEL_URLS[fbVideoId];
+    if (known) return post(known);
+    if (vid && vid.blob && /mp4/.test(vid.type || '') && meta.cldName && meta.cldPreset){ say(SL('Instagram के लिए वीडियो अपलोड हो रहा है…','Uploading the video for Instagram…'));
+      return reelHost(vid).then(function(u){ if (fbVideoId) REEL_URLS[fbVideoId] = u; return post(u); }); }
+    if (!waiting) return Promise.reject(new Error(''));
+    return reelSiteFile(p.code).then(function(u){ if (!u) throw new Error(''); return post(u); });
   }
   var tries = 0;
   function src(){ return gfetch(fbVideoId, {fields:'source,status', access_token:tok}).then(function(v){
@@ -2695,14 +2728,14 @@ function igReel(p, kind, vid, fbVideoId, cap, quick){
     if (v.source && (!vs || vs === 'ready')) return v.source;
     if (vs === 'error') throw new Error('Facebook could not convert the video');
     if (++tries > 75) throw new Error('Facebook is still processing the video'); return wait(4000).then(src); }); }
-  function byUrl(){ tries = 0; return src().then(function(url){ return gfetch(meta.igId + '/media', {media_type:'REELS', video_url:url, caption:igCaption(cap, p), share_to_feed:'true', access_token:tok}, 'POST'); }).then(publishWhenReady); }
+  function byUrl(){ tries = 0; return src().then(post); }
   var waits = [30];   // more tries later by themselves (reelRetry)
   function byUrlN(k){ return byUrl().catch(function(e){ if (k > waits.length) throw e;
     say(SL('Instagram ने अभी मना किया, ' + waits[k-1] + ' सेकंड बाद फिर कोशिश (' + (k+1) + '/' + (waits.length+1) + ')… यह स्क्रीन खुली रखें', 'Instagram refused for now, retrying in ' + waits[k-1] + 's (' + (k+1) + '/' + (waits.length+1) + ')… keep this screen open'));
     return wait(waits[k-1] * 1000).then(function(){ return byUrlN(k + 1); }); }); }
-  return direct().catch(function(e){ try { console.warn('IG direct upload failed, using video_url', e); } catch(x){}
+  return own().catch(function(e){ var a = String(e.message || e); try { if (a) console.warn('IG: own copy failed, using the Facebook copy', e); } catch(x){}
     if (!fbVideoId) throw e;
-    return (quick ? byUrl() : byUrlN(1)).catch(function(e2){ var a = String(e.message || e), b = String(e2.message || e2); throw new Error(vid && a !== b ? b + ' | ' + SL('सीधे: ','direct: ') + a : b); }); });
+    return (quick ? byUrl() : byUrlN(1)).catch(function(e2){ var b = String(e2.message || e2); throw new Error(a && a !== b ? a + ' | FB: ' + b : b); }); });
 }
 function postVideo0(p, kind, vid, capIn){
   if (!meta || !meta.pageToken) return Promise.reject(new Error(SL('पहले Facebook जोड़ें (सेटिंग में)', 'Connect Facebook first (in Settings)')));
@@ -2716,7 +2749,7 @@ function postVideo0(p, kind, vid, capIn){
     return igReel(p, kind, vid, r.id, cap).then(function(id){ out.ig = id; }, function(e){ out.reelErr = String(e.message || e).slice(0, 160);
       // Instagram refused now (often a passing problem on Meta's side): the Reel is tried again by itself later
       out.queued = true; REEL_FILES[r.id] = vid;
-      return reelQueueAdd({fbVid:r.id, pid:p.id, code:p.code || '', name:p.name || '', kind:kind, cap:cap, at:now(), tries:0, err:out.reelErr, next:new Date(Date.now() + 10*60000).toISOString()});
+      return reelQueueAdd({fbVid:r.id, pid:p.id, code:p.code || '', name:p.name || '', kind:kind, cap:cap, at:now(), tries:0, url:REEL_URLS[r.id] || '', err:out.reelErr, next:new Date(Date.now() + 10*60000).toISOString()});
     });
   }).then(function(){ socialLog({at:now(), code:p.code, name:p.name, kind:kind, video:true, fb:out.fb, ig:out.ig, ok:true, err: out.queued ? 'Instagram: Reel refused now (' + out.reelErr + ') → will be tried again by itself' : ''}); return out; },
      function(e){ socialLog({at:now(), code:p.code, name:p.name, kind:kind, video:true, fb:out.fb, ok:false, err:String(e.message||e).slice(0,200)}); throw e; });
@@ -3418,7 +3451,7 @@ function listen(){
     fresh.forEach(function(r){ var k = {cancel:'कैंसिल',return:'वापसी',exchange:'बदलाव',tailoring:'सिलाई'}[r.kind] || r.kind; notifyAdmin('📩 '+L('नई रिक्वेस्ट')+' · '+L(k), (r.orderId||r.name||'')+' '+(r.item||r.phone||''), 'r-'+r._id); });
     setBadge(); syncTjobs(); redraw(); }));
   unsubs.push(db.collection('products').onSnapshot(function(s){ products = s.docs.map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); }); redraw(); socialWatch(); bannerMobFill(); }));
-  unsubs.push(metaRef().onSnapshot(function(s){ meta = s.exists ? s.data() : null; metaLoaded = true; if (tab === 'settings') redraw(); socialWatch(); setTimeout(function(){ reelRetry(); }, 3000); }, function(){ metaLoaded = false; }));
+  unsubs.push(metaRef().onSnapshot(function(s){ meta = s.exists ? s.data() : null; metaLoaded = true; if (tab === 'settings') redraw(); else if (tab === 'products' && !reelBusy && ((meta && meta.reelQueue) || []).length) reelCard(); socialWatch(); setTimeout(function(){ reelRetry(); }, 3000); }, function(){ metaLoaded = false; }));
   unsubs.push(db.collection('track').onSnapshot(function(s){ track = {}; s.docs.forEach(function(d){ track[d.id] = d.data(); }); }));
   unsubs.push(db.collection('karigars').onSnapshot(function(s){ karigars = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }); if (tab === 'silai') redraw(); }, function(){}));
   unsubs.push(db.collectionGroup('deductions').onSnapshot(function(s){ kded = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }); if (tab === 'silai') redraw(); }, function(){}));
