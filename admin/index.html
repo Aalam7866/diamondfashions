@@ -126,6 +126,88 @@ table.inv input{width:90px;min-height:38px;border:1px solid var(--line);border-r
 .kpi span{font-size:13px;color:var(--muted)}
 @media (max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .search{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 12px;margin-bottom:12px}
+
+/* ===== new look: bottom menu on the phone, side menu on the computer ===== */
+body{background:var(--bg);-webkit-tap-highlight-color:transparent}
+header .wrap{max-width:none;flex-wrap:nowrap;padding-block:9px}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.18em;line-height:1.15}
+.brand img{width:36px;height:36px;border-radius:9px;display:block}
+.brand small{letter-spacing:.22em;font-size:10px;margin-top:2px}
+.hbtns{flex-wrap:nowrap}
+.icb{width:42px;height:42px;border-radius:50%;border:1px solid rgba(205,170,92,.45);background:none;color:var(--on-navy);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font:600 13px var(--f-body);flex:none}
+.icb svg,.bn svg,.sd svg{width:21px;height:21px;flex:none}
+main.wrap{padding-top:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.lay{display:block}
+.sd{display:none}
+.bn{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -4px 16px rgba(11,22,38,.07)}
+.bn button{border:0;background:none;min-height:62px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;position:relative}
+.bn button span.i{position:relative;display:flex;padding:3px 16px;border-radius:999px}
+.bn button[aria-current]{color:var(--ink)}
+.bn button[aria-current] span.i{background:var(--sign-gold);color:#0B1626}
+.nb{position:absolute;top:-4px;right:4px;min-width:18px;height:18px;border-radius:999px;background:var(--bad);color:#fff;font:600 11px/18px var(--f-brand);text-align:center;padding:0 5px}
+@media (min-width:900px){
+ .bn{display:none}
+ .lay{display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start}
+ .sd{display:flex;flex-direction:column;gap:2px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto;padding:14px 12px;border-right:1px solid var(--line);background:var(--surface)}
+ .sd button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;border-radius:11px;background:none;cursor:pointer;font-weight:600;color:var(--muted);text-align:left;position:relative}
+ .sd button:hover{background:var(--bg);color:var(--ink)}
+ .sd button[aria-current]{background:var(--navy);color:var(--on-navy)}
+ .sd button[aria-current] svg{color:var(--sign-gold)}
+ .sd .nb{position:static;margin-left:auto}
+ main.wrap{padding:22px 28px 60px;margin:0;width:100%;max-width:1180px}
+}
+.card,.kpi,details.sec{border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 1px 2px rgba(11,22,38,.04)}
+.card{border-radius:16px}
+.btn{border-radius:12px}.b-sm{min-height:42px}
+.search{min-height:48px;border-radius:14px;padding:0 16px}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px}.chip b{font-family:var(--f-brand);margin-left:4px;opacity:.75}
+@media (min-width:900px){.chips{margin-inline:0;padding-inline:0;flex-wrap:wrap}}
+/* home */
+.hi{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px}.hi h2{margin:0;font-size:23px}
+.sale{background:#0B1626;color:#F2EEE6;border-radius:20px;padding:18px 18px 14px;margin-bottom:14px;border:1px solid rgba(205,170,92,.28)}
+.sale .t{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#C9C4B8}
+.sale .v{font:600 42px/1.1 var(--f-brand);color:#E7C77A;margin:2px 0 2px;font-variant-numeric:tabular-nums}
+.sale .s{font-size:14px;color:#C9C4B8}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;margin-top:14px}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;color:#A9AEBA}
+.bars i{display:block;width:100%;max-width:44px;border-radius:5px 5px 2px 2px;background:#33425E}
+.bars .on{color:#F2EEE6;font-weight:700}.bars .on i{background:#CDAA5C}
+.bars em{font:600 11px var(--f-brand);font-style:normal;color:#E6E1D6;min-height:14px;white-space:nowrap}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px;min-height:32px}.sh h3{font-size:18px}
+.sh button{border:0;background:none;color:var(--gold);font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+.todo{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.todo button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-weight:600}
+.todo button:last-child{border-bottom:0}
+.todo b{flex:none;min-width:36px;height:32px;padding:0 8px;border-radius:9px;background:var(--gold-soft);color:var(--gold);font:600 17px/32px var(--f-brand);text-align:center}
+.todo .hot b{background:var(--sign-gold);color:#0B1626}
+.todo span{flex:1;min-width:0}.todo i{font-style:normal;color:var(--muted);font-size:20px}
+.todo p{margin:0;padding:16px;font-weight:600;color:var(--ok)}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qa button,.qa a{border:1px solid var(--line);background:var(--surface);border-radius:16px;min-height:88px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-weight:600;font-size:13px;line-height:1.2;text-align:center;color:var(--ink);text-decoration:none;position:relative}
+.qa svg{width:25px;height:25px;color:var(--gold)}
+.qa.m{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.qa.m>*{min-height:98px;font-size:14px}
+.qa .nb{top:8px;right:10px}
+@media (min-width:900px){.qa.m{grid-template-columns:repeat(5,minmax(0,1fr))}.home2{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:start}}
+.lo{display:flex;align-items:center;gap:12px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;text-align:left}
+.lo .m{flex:1;min-width:0}.lo .m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lo .e{text-align:right}
+.oth{width:52px;height:62px;border-radius:9px;object-fit:cover;background:var(--gold-soft);flex:none;display:block}
+span.oth{display:flex;align-items:center;justify-content:center;color:var(--gold)}span.oth svg{width:22px}
+/* order card */
+@media (max-width:899px){.kpis.top{display:none}}
+.oh .small{font-size:13.5px}
+.oh{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.oh .n{font-size:18px;font-weight:700;line-height:1.3}
+.oh .a{text-align:right;flex:none}.oh .a b{display:block;font:600 21px/1.2 var(--f-brand)}
+.stp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0 10px;font-size:11.5px;color:var(--muted);text-align:center}
+.stp span::before{content:"";display:block;height:5px;border-radius:9px;background:var(--line);margin-bottom:4px}
+.stp .d::before{background:var(--ok)}.stp .c{color:var(--ink);font-weight:700}.stp .c::before{background:var(--sign-gold)}
+.items li.oi{display:flex;gap:12px;align-items:center;padding:8px 0}.oi .g{flex:1;min-width:0;line-height:1.35}
+.oc .acts .btn{flex:1 1 auto}.oc .acts .b-ok,.oc .acts .b-gold{flex:1 1 46%;min-height:48px;font-size:16px}
+/* products */
+@media (max-width:600px){.plist{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pcard .b{padding:8px 10px 10px}.pcard .b b{font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.pcard{border-radius:16px}.pcard .im{position:relative;aspect-ratio:1/1;overflow:hidden;flex:none}.pcard .im img{position:absolute;inset:0;object-position:50% 20%}
+.pcard .fl{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;right:8px}.pcard .fl span{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(11,22,38,.82);color:#fff}.pcard .fl .r{background:var(--bad)}
+.pcard .p{font:600 17px var(--f-brand)}
 </style>
 </head>
 <body>
@@ -156,7 +238,7 @@ var STEN = {new:'New', accepted:'Accepted', packed:'Packed', shipped:'Shipped', 
 
 var banners = [], reviews = [], riders = [];
 var RIDER_URL = 'https://apps.diamondfashions.in/rider/';
-var me = null, tab = 'orders', ofilter = 'active', orders = [], requests = [], products = [], cfg = {}, track = {}, q = '';
+var me = null, tab = 'home', ofilter = 'active', pfilter = 'all', pq = '', orders = [], requests = [], products = [], cfg = {}, track = {}, q = '';
 var unsubs = [];
 var app = document.getElementById('app');
 
@@ -247,24 +329,73 @@ function notifyAdmin(title, body, tag){
 function setBadge(){ var n = newCount() + reqCount(); try { if (navigator.setAppBadge){ if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){} document.title = (n ? '('+n+') ' : '') + 'Diamond Fashions Admin'; }
 var seenOrders = null, seenReqs = null;
 function reqCount(){ return requests.filter(function(r){ return r.status==='new' && r.kind !== 'tailoring'; }).length; }
+var ICO = {home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', orders:'<path d="M6 7h12l1.2 13H4.8zM9 7a3 3 0 0 1 6 0"/><path d="M9 13l2 2 4-4"/>', products:'<path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
+  stock:'<path d="M3 8l9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4M12 12v9"/>', requests:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10.5h8"/>', silai:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1L20 20M8.1 15.9L20 4"/>', banners:'<path d="M4 10v4h3l8 5V5l-8 5zM18.5 9a4 4 0 0 1 0 6"/>',
+  reviews:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z"/>', riders:'<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-7H9M13 10l2-4h3M15 17l3-0"/>', staff:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.8-4 3.300-6 6.500-6s5.700 2 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.100 2.700 3.500 5.500"/>',
+  cards:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M7 15h4"/>', settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', more:'<circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/>', globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.200 3 14.800 0 18M12 3c-3 3.200-3 14.800 0 18"/>',
+  out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', plus:'<path d="M12 5v14M5 12h14"/>', phone:'<path d="M5 4h4l1.500 5-2.500 1.500a12 12 0 0 0 5.500 5.500L15 13.500l5 1.500v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>'};
+function ico(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[k]||'')+'</svg>'; }
+function goTab(k){ tab = k; draw(); window.scrollTo(0,0); }
+function noPhoto(p){ return !p.hidden && !(p.photos && p.photos.length); }
+function lowStock(p){ if (p.hidden) return false; if (p.unit === 'm') return typeof p.stockM === 'number' && p.stockM <= (p.minM||1)*2; var s = p.stock || {}; return Object.keys(s).some(function(k){ return typeof s[k] === 'number' && s[k] <= 2; }); }
+/* first page: today's sale, the last 7 days, what is waiting, quick buttons, latest orders */
+function drawHome(main){
+  var bad = {rejected:1, cancelled:1, returned:1}, days = [], hh = new Date().getHours();
+  for (var i = 6; i >= 0; i--){ var d = new Date(); d.setDate(d.getDate() - i); days.push({k:localDay(d), n:d.toLocaleDateString(LANG==='en'?'en-IN':'hi-IN',{weekday:'short'}), s:0, c:0}); }
+  orders.forEach(function(o){ if (!o.created || bad[o.status]) return; var k = localDay(new Date(o.created)); days.forEach(function(x){ if (x.k === k){ x.s += +o.total||0; x.c++; } }); });
+  var t = days[6], mx = Math.max.apply(null, days.map(function(x){ return x.s; }).concat([1])), wk = days.reduce(function(s, x){ return s + x.s; }, 0);
+  main.appendChild(el('div',{'class':'hi'},[ el('h2',{text: hh < 12 ? SL('सुप्रभात','Good morning') : hh < 17 ? SL('नमस्ते','Good afternoon') : SL('शुभ संध्या','Good evening')}), el('span',{'class':'muted small',text:new Date().toLocaleDateString(LANG==='en'?'en-IN':'hi-IN',{day:'numeric',month:'long'})}) ]));
+  var ex = [installBtn(), alertBtn()].filter(Boolean); if (ex.length) main.appendChild(el('div',{'class':'row',style:'margin-bottom:12px'}, ex.map(function(b){ if (!b.classList.contains('gold')) b.style.color = 'var(--ink)'; return b; })));
+  var kk = function(n){ return n >= 100000 ? '₹'+(n/100000).toFixed(1)+'L' : n >= 10000 ? '₹'+Math.round(n/1000)+'k' : n ? rupees(n) : ''; };
+  main.appendChild(el('section',{'class':'sale'},[ el('div',{'class':'t'},[ el('span',{text:SL('आज की बिक्री (वेबसाइट)','Today\'s sale (website)')}), el('span',{text:t.c+' '+SL('ऑर्डर', t.c === 1 ? 'order' : 'orders')}) ]),
+    el('div',{'class':'v',text:rupees(t.s)}), el('div',{'class':'s',text:SL('पिछले 7 दिन: ','Last 7 days: ')+rupees(wk)}),
+    el('div',{'class':'bars'}, days.map(function(x, i){ return el('div',{'class':i===6?'on':''},[ el('em',{text:kk(x.s)}), el('i',{style:'height:'+Math.max(4, Math.round(x.s/mx*64))+'px'}), x.n ]); })) ]));
+  var by = function(){ var a = [].slice.call(arguments); return orders.filter(function(o){ return a.indexOf(o.status) >= 0; }).length; }, rq = ((meta && meta.reelQueue) || []).length;
+  var of = function(f){ return function(){ ofilter = f; q = ''; goTab('orders'); }; }, pf = function(f){ return function(){ pfilter = f; pq = ''; goTab('products'); }; };
+  var todo = [[newCount(),SL('नए ऑर्डर मंज़ूर करें','New orders to accept'),of('new'),1],[by('accepted'),SL('ऑर्डर पैक करें','Orders to pack'),of('active')],[by('packed'),SL('ऑर्डर भेजें','Orders to send'),of('active')],[by('return_req'),SL('वापसी देखें','Returns to check'),of('ret'),1],
+    [reqCount(),SL('ग्राहक की रिक्वेस्ट','Customer requests'),function(){ goTab('requests'); },1],[silaiNew(),SL('नई सिलाई बुकिंग','New tailoring bookings'),function(){ goTab('silai'); },1],[rq,SL('Reel Instagram पर बाकी','Reels waiting for Instagram'),pf('all')],
+    [products.filter(lowStock).length,SL('सामान का स्टॉक कम है','Products low on stock'),pf('low')],[products.filter(noPhoto).length,SL('सामान की फ़ोटो नहीं है','Products without a photo'),pf('nophoto')],[products.filter(function(p){ return !p.hidden && !p.price; }).length,SL('सामान का दाम नहीं है','Products without a price'),pf('noprice')]].filter(function(x){ return x[0] > 0; });
+  var A = el('div'), B = el('div'); main.appendChild(el('div',{'class':'home2'},[A, B]));
+  A.appendChild(el('div',{'class':'sh'},[ el('h3',{text:SL('अभी करना है','To do')}) ]));
+  A.appendChild(el('div',{'class':'todo'}, todo.length ? todo.map(function(x){ return el('button',{type:'button','class':x[3]?'hot':'',onclick:x[2]},[ el('b',{text:String(x[0])}), el('span',{text:x[1]}), el('i',{text:'›','aria-hidden':'true'}) ]); }) : [ el('p',{text:'✓ '+SL('सब काम पूरा है','Everything is done')}) ]));
+  B.appendChild(el('div',{'class':'sh'},[ el('h3',{text:SL('जल्दी से','Quick buttons')}) ]));
+  var qa = [['plus',SL('नया सामान','New product'),function(){ goTab('products'); editProduct(null); }],['banners',SL('नया विज्ञापन','New banner'),function(){ goTab('banners'); }],['stock',L('स्टॉक'),function(){ goTab('stock'); }],['silai',L('सिलाई'),function(){ goTab('silai'); }]], hid = (cfg && cfg.admHide) || [];
+  B.appendChild(el('div',{'class':'qa'}, qa.filter(function(x){ return hid.indexOf(x[0]) < 0; }).map(function(x){ return el('button',{type:'button',onclick:x[2]},[ el('span',{style:'display:flex',html:ico(x[0])}), x[1] ]); })));
+  B.appendChild(el('div',{'class':'sh'},[ el('h3',{text:SL('ताज़ा ऑर्डर','Latest orders')}), orders.length ? el('button',{type:'button',text:L('सभी'),onclick:of('all')}) : null ]));
+  orders.slice(0, 4).forEach(function(o){ B.appendChild(el('button',{'class':'lo',type:'button',onclick:function(){ ofilter = 'all'; q = o.id; goTab('orders'); }},[ orderPic((o.items||[])[0]), el('span',{'class':'m'},[ el('b',{text:o.name||o.id}), el('span',{'class':'muted small',text:when(o.created)}) ]), el('span',{'class':'e'},[ el('b',{'class':'num',style:'display:block',text:rupees(o.total)}), el('span',{'class':'st '+stCls(o.status),text:ST[o.status]||o.status}) ]) ])); });
+  if (!orders.length) B.appendChild(el('p',{'class':'muted',text:L('अभी कोई ऑर्डर नहीं। जब ग्राहक वेबसाइट से ऑर्डर करेगा, यहाँ अपने-आप दिखेगा।')}));
+}
+function drawMore(main, rest){
+  main.appendChild(el('h2',{text:SL('और','More')}));
+  main.appendChild(el('div',{'class':'qa m'}, rest.map(function(tb){ return el('button',{type:'button','data-tab':tb[0],onclick:function(){ goTab(tb[0]); }},[ el('span',{style:'display:flex',html:ico(tb[0])}), tb[1], tb[2] ? el('span',{'class':'nb',text:String(tb[2])}) : null ]); })));
+  main.appendChild(el('div',{'class':'row',style:'margin-top:20px'},[ el('a',{'class':'btn b-line',href:SITE+'/',target:'_blank',rel:'noopener',text:L('वेबसाइट देखें')}), langBtn(), el('button',{'class':'btn b-bad',type:'button',text:L('लॉग-आउट'),onclick:function(){ auth.signOut(); }}) ]));
+}
+function orderPic(i){ var p = i && byCode(i.sku||''), s = p && p.photos && p.photos[0]; return s ? el('img',{'class':'oth',src:s,alt:'',loading:'lazy',decoding:'async'}) : el('span',{'class':'oth',html:ico('products')}); }
 function draw(){
   var typed = {};
   if (tab !== 'settings') SOPEN = {};
   else [].forEach.call(document.querySelectorAll('details.sec input[data-typed]'), function(x){ if (x.id) typed[x.id] = x.type === 'checkbox' ? x.checked : x.value; });
   var y = window.scrollY;
   app.innerHTML = '';
-  var head = el('header',null,[ el('div',{'class':'wrap'},[
-    el('div',{'class':'brand',html:'DIAMOND<small>ADMIN · SELLER HUB</small>'}),
-    el('div',{'class':'hbtns'},[ installBtn(), alertBtn(), langBtn(true), el('a',{'class':'pill',href:SITE+'/',target:'_blank',text:L('वेबसाइट देखें')}), el('button',{'class':'pill',type:'button',text:L('लॉग-आउट'),onclick:function(){ auth.signOut(); }}) ])
-  ]) ]);
-  app.appendChild(head);
-  var tabs = [['orders',L('ऑर्डर'),newCount()],['requests',L('रिक्वेस्ट'),reqCount()],['products',L('सामान'),0],['banners',L('विज्ञापन'),0],['reviews',L('रिव्यू'),0],['stock',L('स्टॉक'),0],['silai',L('सिलाई'),silaiNew()],['riders',L('डिलीवरी बॉय'),0],['staff',L('स्टाफ'),0],['cards',SL('डिस्काउंट कार्ड','Discount cards'),0],['settings',L('सेटिंग'),0]];
-  var ah = (cfg && cfg.admHide) || []; tabs = tabs.filter(function(tb){ return ah.indexOf(tb[0]) < 0; }); if (ah.indexOf(tab) >= 0) tab = 'orders';
-  var nav = el('nav',{'class':'tabs',role:'tablist'}, tabs.map(function(tb){ return el('button',{type:'button',role:'tab','aria-selected':String(tab===tb[0]),onclick:function(){ tab=tb[0]; draw(); window.scrollTo(0,0); }},[ tb[1], tb[2] ? el('span',{'class':'n',text:String(tb[2])}) : null ]); }));
-  app.appendChild(el('div',{'class':'wrap',style:'padding:0'},[nav]));
+  var tabs = [['home',SL('होम','Home'),0],['orders',L('ऑर्डर'),newCount()],['products',L('सामान'),0],['stock',L('स्टॉक'),0],['requests',L('रिक्वेस्ट'),reqCount()],['silai',L('सिलाई'),silaiNew()],['banners',L('विज्ञापन'),0],['reviews',L('रिव्यू'),0],['riders',L('डिलीवरी बॉय'),0],['staff',L('स्टाफ'),0],['cards',SL('डिस्काउंट कार्ड','Discount cards'),0],['settings',L('सेटिंग'),0]];
+  var ah = (cfg && cfg.admHide) || []; tabs = tabs.filter(function(tb){ return ah.indexOf(tb[0]) < 0; });
+  if (tab !== 'more' && !tabs.some(function(tb){ return tb[0] === tab; })) tab = 'home';
+  app.appendChild(el('header',null,[ el('div',{'class':'wrap'},[
+    el('div',{'class':'brand'},[ el('img',{src:'icon-96.png',alt:''}), el('div',{html:'DIAMOND<small>FASHIONS ADMIN</small>'}) ]),
+    el('div',{'class':'hbtns'},[
+      el('button',{'class':'icb',type:'button','aria-label':LANG==='en'?'हिंदी':'English',text:LANG==='en'?'हिं':'EN',onclick:function(){ langBtn().click(); }}),
+      el('a',{'class':'icb',href:SITE+'/',target:'_blank',rel:'noopener','aria-label':L('वेबसाइट देखें'),title:L('वेबसाइट देखें'),html:ico('globe')}) ])
+  ]) ]));
+  var cnt = function(n){ return n ? el('span',{'class':'nb',text:String(n)}) : null; };
+  var main4 = ['home','orders','products','stock'].filter(function(k){ return tabs.some(function(tb){ return tb[0] === k; }); }), rest = tabs.filter(function(tb){ return main4.indexOf(tb[0]) < 0; });
+  var side = el('nav',{'class':'sd','aria-label':'Menu'}, tabs.map(function(tb){ return el('button',{type:'button','data-tab':tb[0],'aria-current':tab===tb[0]?'page':null,onclick:function(){ goTab(tb[0]); }},[ el('span',{style:'display:flex',html:ico(tb[0])}), tb[1], cnt(tb[2]) ]); }));
+  side.appendChild(el('button',{type:'button',style:'margin-top:auto',onclick:function(){ auth.signOut(); }},[ el('span',{style:'display:flex',html:ico('out')}), L('लॉग-आउट') ]));
   var main = el('main',{'class':'wrap'});
-  app.appendChild(main);
-  ({orders:drawOrders, requests:drawRequests, products:drawProducts, banners:drawBanners, reviews:drawReviews, stock:drawStock, riders:drawRiders, silai:drawSilai, staff:drawStaff, cards:drawCards, settings:drawSettings})[tab](main);
+  app.appendChild(el('div',{'class':'lay'},[ side, main ]));
+  var bn = tabs.filter(function(tb){ return main4.indexOf(tb[0]) >= 0; }).concat([['more',SL('और','More'), rest.reduce(function(s, tb){ return s + tb[2]; }, 0)]]);
+  app.appendChild(el('nav',{'class':'bn','aria-label':'Menu',style:'grid-template-columns:repeat('+bn.length+',minmax(0,1fr))'}, bn.map(function(tb){ var on = tab === tb[0] || (tb[0] === 'more' && rest.some(function(r){ return r[0] === tab; }));
+    return el('button',{type:'button','data-tab':tb[0],'aria-current':on?'page':null,onclick:function(){ goTab(tb[0]); }},[ el('span',{'class':'i'},[ el('span',{style:'display:flex',html:ico(tb[0])}), cnt(tb[2]) ]), tb[1] ]); })));
+  ({home:drawHome, more:function(m){ drawMore(m, rest); }, orders:drawOrders, requests:drawRequests, products:drawProducts, banners:drawBanners, reviews:drawReviews, stock:drawStock, riders:drawRiders, silai:drawSilai, staff:drawStaff, cards:drawCards, settings:drawSettings})[tab](main);
   Object.keys(typed).forEach(function(id){ var x = document.getElementById(id); if (!x) return; if (x.type === 'checkbox') x.checked = typed[id]; else x.value = typed[id]; x.setAttribute('data-typed','1'); });
   window.scrollTo(0, y);
 }
@@ -273,7 +404,7 @@ function draw(){
 function drawOrders(main){
   var today = localDay();
   var todays = orders.filter(function(o){ return o.created && localDay(new Date(o.created))===today && o.status!=='rejected' && o.status!=='cancelled'; });
-  main.appendChild(el('div',{'class':'kpis'},[
+  main.appendChild(el('div',{'class':'kpis top'},[
     el('div',{'class':'kpi'},[ el('b',{text:String(newCount())}), el('span',{text:L('नए ऑर्डर')}) ]),
     el('div',{'class':'kpi'},[ el('b',{text:String(orders.filter(function(o){ return ['accepted','packed','shipped','pickup'].indexOf(o.status)>=0; }).length)}), el('span',{text:L('चालू ऑर्डर')}) ]),
     el('div',{'class':'kpi'},[ el('b',{text:String(todays.length)}), el('span',{text:L('आज के ऑर्डर')}) ]),
@@ -299,11 +430,13 @@ function custMsg(o, s){
   return (hi?'डायमंड फैशन्स: ':'Diamond Fashions: ') + (M[s]||'') + (hi?'\nट्रैक करें: ':'\nTrack: ') + (SITE || location.origin) + '/#track-' + id;
 }
 function orderCard(o){
-  var c = el('div',{'class':'card'+(o.status==='new'?' new':'')});
-  c.appendChild(el('div',{'class':'row',style:'justify-content:space-between'},[ el('span',{'class':'num',style:'font-size:18px',text:o.id}), el('span',{'class':'st '+stCls(o.status),text:ST[o.status]||o.status}) ]));
+  var c = el('div',{'class':'card oc'+(o.status==='new'?' new':'')});
+  c.appendChild(el('div',{'class':'oh'},[ el('div',null,[ el('div',{'class':'n',text:o.name||''}), el('div',{'class':'muted small'},[ el('span',{'class':'num',text:o.id}), ' · '+when(o.created) ]) ]),
+    el('div',{'class':'a'},[ el('b',{text:rupees(o.total)+(o.allPriced===false?' + ?':'')}), el('span',{'class':'st '+stCls(o.status),text:ST[o.status]||o.status}) ]) ]));
+  var stage = {new:0, accepted:1, packed:2, shipped:3, pickup:3, delivered:4}[o.status];
+  if (stage !== undefined) c.appendChild(el('div',{'class':'stp','aria-hidden':'true'}, ['new','accepted','packed',o.status==='pickup'||!/deliver|घर/i.test(o.how||'')?'pickup':'shipped','delivered'].map(function(s, i){ return el('span',{'class': i < stage || stage === 4 ? 'd' : i === stage ? 'c' : '',text:ST[s]}); })));
   c.appendChild(el('div',{'class':'kv'},[
-    el('span',{text:L('समय')}), el('span',{text:when(o.created)}),
-    el('span',{text:L('ग्राहक')}), el('span',null,[ el('b',{text:o.name||''}), ' · ', el('a',{href:'tel:'+digits(o.phone),text:o.phone||''}) ]),
+    el('span',{text:SL('मोबाइल','Mobile')}), el('a',{href:'tel:'+digits(o.phone),style:'font-weight:700;color:var(--ink)',text:o.phone||''}),
     el('span',{text:L('कैसे')}), el('span',{text:o.how||''}),
     (o.addr||o.pin) ? el('span',{text:L('पता')}) : null, (o.addr||o.pin) ? el('span',{text:[o.addr, o.pin?'PIN '+o.pin:'', o.land].filter(Boolean).join(', ')}) : null,
     o.rider ? el('span',{text:L('डिलीवरी बॉय')}) : null, o.rider ? el('span',null,[ el('b',{text:(o.riderName||o.rider)}), ' · '+(o.status==='delivered' ? L('पहुँचाया') : L('ले गया'))+(o.riderAt ? ' '+when(o.riderAt) : '')+(o.cashGot ? ' · '+L('कैश लिया ')+rupees(o.cashGot) : '') ]) : null,
@@ -320,10 +453,10 @@ function orderCard(o){
     o.retRider ? el('span',{text:SL('वापसी उठाई','Return pickup')}) : null, o.retRider ? el('span',null,[ el('b',{text:o.retRiderName||o.retRider}), o.retAt ? ' · '+when(o.retAt) : '' ]) : null,
     o.note ? el('span',{text:L('नोट')}) : null, o.note ? el('span',{text:o.note}) : null
   ]));
-  c.appendChild(el('ul',{'class':'items'}, (o.items||[]).map(function(i){ return el('li',null,[ el('span',{'class':'num small muted',text:(i.sku||'')+'  '}), i.name+(i.size?' ('+i.size+')':'')+' × '+i.qty, i.price ? el('b',{style:'float:right',text:rupees(i.price*i.qty)}) : null ]); })));
+  c.appendChild(el('ul',{'class':'items'}, (o.items||[]).map(function(i){ return el('li',{'class':'oi'},[ orderPic(i), el('div',{'class':'g'},[ el('b',{style:'font-weight:600',text:(i.name||'')+' × '+i.qty}), el('div',{'class':'small muted'},[ el('span',{'class':'num',text:i.sku||''}), i.size ? ' · '+L('साइज़')+' '+i.size : '' ]) ]), i.price ? el('b',{'class':'num',text:rupees(i.price*i.qty)}) : null ]); })));
   var pdf = priceDiff(o); if (pdf.length) c.appendChild(el('div',{'class':'msg err pdiff',style:'margin:4px 0 8px',text:SL('⚠️ दाम दुकान के दाम से अलग हैं (ऑर्डर → दुकान): ','⚠️ The prices are not the shop prices (order → shop): ')+pdf.join(' · ')}));
   c.appendChild(el('div',{'class':'row',style:'justify-content:space-between;font-weight:700;margin-bottom:8px'},[ el('span',{text:L('कुल')}), el('span',{'class':'num',text:rupees(o.total)+(o.allPriced===false?' + ?':'')}) ]));
-  var acts = el('div',{'class':'row'});
+  var acts = el('div',{'class':'row acts'});
   var go = function(s, label, cls){ acts.appendChild(el('button',{'class':'btn b-sm '+(cls||'b-gold'),type:'button',text:label,onclick:function(){ setStatus(o, s); }})); };
   var pick = !/deliver|घर/i.test(o.how||'');
   if (o.status==='new'){ go('accepted',L('✓ मंज़ूर करें'),'b-ok'); go('rejected',L('✗ मना करें'),'b-bad'); }
@@ -529,14 +662,22 @@ function drawProducts(main){
       el('button',{'class':'btn b-gold',type:'button',text:L('वेबसाइट से सारा सामान लाएँ'),onclick:function(e){ importFromSite(e.target, m); }}), m ]));
     return;
   }
-  var s = el('input',{'class':'search',type:'search',placeholder:L('नाम या कोड से खोजें')}); main.appendChild(s);
+  var s = el('input',{'class':'search',type:'search',placeholder:L('नाम या कोड से खोजें'),value:pq}); main.appendChild(s);
+  var PF = [['all',L('सभी'),function(){ return true; }],['nophoto',SL('फ़ोटो नहीं','No photo'),noPhoto],['noprice',SL('दाम नहीं','No price'),function(p){ return !p.hidden && !p.price; }],['low',SL('स्टॉक कम','Low stock'),lowStock],['out',SL('स्टॉक ख़त्म','Out of stock'),function(p){ return p.inStock === false; }],['hid',SL('छुपा','Hidden'),function(p){ return p.hidden; }]];
+  var fch = el('div',{'class':'chips'}); main.appendChild(fch);
+  var chips = function(){ fch.innerHTML = ''; PF.forEach(function(f){ var n = products.filter(f[2]).length; if (!n && f[0] !== pfilter) return; fch.appendChild(el('button',{'class':'chip',type:'button','aria-pressed':String(pfilter===f[0]),onclick:function(){ pfilter = f[0]; chips(); fill(); }},[ f[1], el('b',{text:String(n)}) ])); }); };
   var grid = el('div',{'class':'plist'}); main.appendChild(grid);
-  var fill = function(){ grid.innerHTML=''; var qq = s.value.trim().toLowerCase();
-    products.filter(function(p){ return !qq || (p.name+' '+p.code).toLowerCase().indexOf(qq)>=0; }).forEach(function(p){
-      var im = el('div',{'class':'im'}); if (p.photos && p.photos[0]) im.appendChild(el('img',{src:p.photos[0],alt:''})); else im.textContent = L('फ़ोटो नहीं');
+  var fill = function(){ grid.innerHTML=''; pq = s.value; var qq = pq.trim().toLowerCase(), ff = PF.filter(function(f){ return f[0] === pfilter; })[0] || PF[0];
+    var rows = products.filter(function(p){ return ff[2](p) && (!qq || (p.name+' '+p.code).toLowerCase().indexOf(qq)>=0); });
+    rows.forEach(function(p){
+      var im = el('div',{'class':'im'}); if (p.photos && p.photos[0]) im.appendChild(el('img',{src:p.photos[0],alt:'',loading:'lazy',decoding:'async'})); else im.textContent = L('फ़ोटो नहीं');
+      var fl = [p.hidden ? [SL('छुपा','Hidden')] : null, p.inStock===false ? [SL('स्टॉक ख़त्म','Out of stock'),'r'] : lowStock(p) ? [SL('स्टॉक कम','Low stock'),'r'] : null, p.featured ? ['⭐'] : null, familyOf(p).length>1 ? ['🎨 '+familyOf(p).length] : null].filter(Boolean);
+      if (fl.length) im.appendChild(el('div',{'class':'fl'}, fl.map(function(x){ return el('span',{'class':x[1]||'',text:x[0]}); })));
       grid.appendChild(el('button',{'class':'pcard',type:'button',onclick:function(){ editProduct(p); }},[ im, el('div',{'class':'b'},[ el('span',{'class':'num small muted',text:p.code}), el('b',{text:p.name}),
-        el('span',{text:(p.price?rupees(p.price)+(p.unit==='m'?L(' / मीटर'):''):L('दाम नहीं'))+(p.hidden?L(' · छुपा'):'')+(p.inStock===false?L(' · स्टॉक ख़त्म'):'')+(p.featured?' · ⭐':'')+(familyOf(p).length>1?' · 🎨 '+familyOf(p).length:'')}) ]) ]));
-    }); };
+        p.price ? el('span',{'class':'p',text:rupees(p.price)+(p.unit==='m'?L(' / मीटर'):'')}) : el('span',{style:'color:var(--bad);font-weight:600',text:L('दाम नहीं')}) ]) ]));
+    });
+    if (!rows.length) grid.appendChild(el('p',{'class':'muted',style:'grid-column:1/-1',text:SL('यहाँ कोई सामान नहीं।','No products here.')})); };
+  chips();
   s.oninput = fill; fill();
   var mm = el('p',{'class':'msg'});
   var have = {}; products.forEach(function(x){ have[x.id] = 1; });
@@ -2221,7 +2362,7 @@ function socialWatch(){
   });
   if (nb) base.commit().catch(function(){});
 }
-function toast(t, bad){ var n = el('div',{style:'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;max-width:92vw;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);background:'+(bad?'var(--bad)':'var(--ok)')+';color:#fff',text:t}); document.body.appendChild(n); setTimeout(function(){ n.remove(); }, 6000); }
+function toast(t, bad){ var n = el('div',{style:'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;max-width:92vw;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);background:'+(bad?'var(--bad)':'var(--ok)')+';color:#fff',text:t}); document.body.appendChild(n); setTimeout(function(){ n.remove(); }, 6000); }
 /* settings card */
 function drawSocial(main){
   var m = el('p',{'class':'msg'});
@@ -3514,7 +3655,7 @@ function listen(){
     fresh.forEach(function(r){ var k = {cancel:'कैंसिल',return:'वापसी',exchange:'बदलाव',tailoring:'सिलाई'}[r.kind] || r.kind; notifyAdmin('📩 '+L('नई रिक्वेस्ट')+' · '+L(k), (r.orderId||r.name||'')+' '+(r.item||r.phone||''), 'r-'+r._id); });
     setBadge(); syncTjobs(); redraw(); }));
   unsubs.push(db.collection('products').onSnapshot(function(s){ products = s.docs.map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); }); if (!s.metadata || !s.metadata.fromCache) pubProducts(products); redraw(); socialWatch(); bannerMobFill(); }));
-  unsubs.push(metaRef().onSnapshot(function(s){ meta = s.exists ? s.data() : null; metaLoaded = true; if (tab === 'settings') redraw(); else if (tab === 'products' && !reelBusy && ((meta && meta.reelQueue) || []).length) reelCard(); socialWatch(); setTimeout(function(){ reelRetry(); }, 3000); }, function(){ metaLoaded = false; }));
+  unsubs.push(metaRef().onSnapshot(function(s){ meta = s.exists ? s.data() : null; metaLoaded = true; if (tab === 'settings' || tab === 'home') redraw(); else if (tab === 'products' && !reelBusy && ((meta && meta.reelQueue) || []).length) reelCard(); socialWatch(); setTimeout(function(){ reelRetry(); }, 3000); }, function(){ metaLoaded = false; }));
   unsubs.push(db.collection('track').onSnapshot(function(s){ track = {}; s.docs.forEach(function(d){ track[d.id] = d.data(); }); }));
   unsubs.push(db.collection('karigars').onSnapshot(function(s){ karigars = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }); if (tab === 'silai') redraw(); }, function(){}));
   unsubs.push(db.collectionGroup('deductions').onSnapshot(function(s){ kded = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }); if (tab === 'silai') redraw(); }, function(){}));
