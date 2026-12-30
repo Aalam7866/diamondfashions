@@ -6,7 +6,7 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
   push:
-    paths: ['scripts/export-site-data.py', '.github/workflows/site-data.yml']
+    paths: ['scripts/export-site-data.py', 'scripts/build-seo.py', '.github/workflows/site-data.yml']
 permissions:
   contents: write
   pages: write
@@ -20,12 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install --quiet pillow
-      - run: python scripts/export-site-data.py
+      - run: python scripts/export-site-data.py && python scripts/build-seo.py
       - name: Save
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A index.html img data
+          git add -A
           if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
           git config user.name "shop-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -33,6 +33,6 @@ jobs:
           for i in 1 2 3; do
             if git push -q origin HEAD:main; then break; fi
             # somebody else pushed meanwhile: start again from the newest version
-            git fetch -q origin main && git reset -q --hard origin/main && python scripts/export-site-data.py && git add -A index.html img data && { git diff --cached --quiet || git commit -qm "Shop data refreshed"; }
+            git fetch -q origin main && git reset -q --hard origin/main && python scripts/export-site-data.py && python scripts/build-seo.py && git add -A && { git diff --cached --quiet || git commit -qm "Shop data refreshed"; }
           done
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
