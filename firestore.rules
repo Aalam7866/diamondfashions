@@ -6,7 +6,8 @@ service cloud.firestore {
     function myEmail() { return signedIn() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
     function isAdmin() { return myEmail() == 'dimondfashion95@gmail.com'; }
     function riderDoc() { return /databases/$(database)/documents/riders/$(myEmail()); }
-    function isRider() { return myEmail() != '' && exists(riderDoc()) && get(riderDoc()).data.active == true; }
+    // riders sign in with Google, so their email is always a verified one
+    function isRider() { return myEmail() != '' && request.auth.token.email_verified == true && exists(riderDoc()) && get(riderDoc()).data.active == true; }
 
     // Shop PC + staff phones (DF Staff, DF Tailoring, DF Reports) – har staff ka email yahan jodein
     function dfStaff() {
@@ -20,6 +21,9 @@ service cloud.firestore {
 
     function kActive(tok) { return get(/databases/$(database)/documents/karigars/$(tok)).data.active == true; }
     function kRate(tok, k, g) { return get(/databases/$(database)/documents/karigars/$(tok)).data.get('rates', {}).get(k, {}).get(g, 0); }
+
+    function goodReview() { return request.resource.data.rating is number && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+      && request.resource.data.get('text', '').size() <= 1000 && request.resource.data.get('name', '').size() <= 80; }
 
     match /products/{id} { allow read: if true; allow write: if isAdmin() || dfStaff(); }
     match /config/{id}   { allow read: if true; allow write: if isAdmin() || dfStaff(); }
@@ -37,17 +41,25 @@ service cloud.firestore {
 
     match /reviews/{id} {
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && goodReview();
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid && goodReview());
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     match /requests/{id} {
-      allow create: if true;
+      allow create: if isAdmin() || dfStaff() || (request.resource.data.get('status', '') == 'new' && request.resource.data.keys().size() <= 60);
       allow read, update, delete: if isAdmin() || dfStaff();
     }
 
     match /orders/{id} {
-      allow create: if true;
+      // a customer can only send a NEW, unpaid order of a normal size
+      allow create: if isAdmin() || dfStaff() || (
+        request.resource.data.id == id && request.resource.data.status == 'new' && request.resource.data.paid == false
+        && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 60
+        && request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.phone is string && request.resource.data.phone.size() >= 10 && request.resource.data.phone.size() <= 25
+        && request.resource.data.get('addr', '').size() <= 1000 && request.resource.data.get('note', '').size() <= 3000);
       allow read, update, delete: if isAdmin() || dfStaff();
       allow read: if isRider() && (resource.data.status == 'packed' || resource.data.status == 'return_ok'
         || resource.data.get('rider', '') == myEmail() || resource.data.get('retRider', '') == myEmail());
@@ -65,7 +77,9 @@ service cloud.firestore {
     }
 
     match /track/{id} {
-      allow read: if true;
+      // a customer can open one order with its number; only the shop can see the list
+      allow get: if true;
+      allow list: if isAdmin() || dfStaff();
       allow write: if isAdmin() || dfStaff();
       allow create, update: if isRider()
         && request.resource.data.s in ['shipped', 'delivered', 'packed', 'return_pick']
