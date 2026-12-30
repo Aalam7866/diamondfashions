@@ -172,6 +172,15 @@ function stCls(s){ return s==='new' ? 'new' : (s==='delivered'||s==='returned'||
 function sizeCode(s){ return String(s).replace(/\s*yrs?$/i,'Y').replace(/\s*months?$/i,'M').replace(/^free\s*size$/i,'FS').replace(/\s+/g,''); }
 function sizesOf(p){ return String(p.sizes||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
 function byCode(sku){ var best=null; products.forEach(function(p){ if (p.code && (sku===p.code || String(sku).indexOf(p.code+'-')===0) && (!best || p.code.length>best.code.length)) best=p; }); return best; }
+/* pictures that come from outside (customers): only a real picture address is ever used */
+function safePic(s){ s = String(s||''); return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/i.test(s) || /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : ''; }
+function localDay(d){ d = d || new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+/* an online order is filled in on the customer's phone, so its prices are compared with the shop's own prices */
+function priceDiff(o){ if (o.status !== 'new' && o.status !== 'accepted') return [];
+  var out = [], sum = 0; (o.items||[]).forEach(function(i){ sum += (+i.price||0) * (+i.qty||0); if (i.combo) return; var p = byCode(i.sku||''); if (!p || !p.price) return;
+    var want = p.unit === 'm' ? Math.round(p.price * metresOf(i)) : +p.price; if (want && Math.abs(want - (+i.price||0)) > 1) out.push((i.name||'')+': '+rupees(+i.price||0)+' → '+rupees(want)); });
+  if (o.total != null && sum && (+o.total||0) + 1 < sum) out.push(SL('कुल','Total')+': '+rupees(+o.total||0)+' → '+rupees(sum));
+  return out; }
 function metresOf(i){ var m = /([\d.]+)\s*m$/.exec(i.name||''); return m ? parseFloat(m[1]) : 0; }
 function isAdmin(u){ return u && u.email && ADMINS.indexOf(u.email.toLowerCase()) >= 0; }
 
@@ -262,8 +271,8 @@ function draw(){
 
 /* ---------- orders ---------- */
 function drawOrders(main){
-  var today = new Date().toISOString().slice(0,10);
-  var todays = orders.filter(function(o){ return (o.created||'').slice(0,10)===today && o.status!=='rejected' && o.status!=='cancelled'; });
+  var today = localDay();
+  var todays = orders.filter(function(o){ return o.created && localDay(new Date(o.created))===today && o.status!=='rejected' && o.status!=='cancelled'; });
   main.appendChild(el('div',{'class':'kpis'},[
     el('div',{'class':'kpi'},[ el('b',{text:String(newCount())}), el('span',{text:L('नए ऑर्डर')}) ]),
     el('div',{'class':'kpi'},[ el('b',{text:String(orders.filter(function(o){ return ['accepted','packed','shipped','pickup'].indexOf(o.status)>=0; }).length)}), el('span',{text:L('चालू ऑर्डर')}) ]),
@@ -287,7 +296,7 @@ function custMsg(o, s){
   var hi = o.lang==='hi', id = o.id;
   var M = hi ? {accepted:'आपका ऑर्डर '+id+' मंज़ूर हो गया है। हम जल्द पैक करेंगे।'+(o.pay==='upi'&&!o.paid?' कृपया UPI से पेमेंट कर दें: '+(cfg.upi||''):''), packed:'आपका ऑर्डर '+id+' पैक हो गया है।', shipped:'आपका ऑर्डर '+id+' भेज दिया गया है। जल्द पहुँचेगा।', pickup:'आपका ऑर्डर '+id+' तैयार है। दुकान से ले जाएँ।', delivered:'आपका ऑर्डर '+id+' पहुँच गया। धन्यवाद! '+(cfg.returnDays||3)+' दिन में वापसी हो सकती है।', rejected:'माफ़ कीजिए, ऑर्डर '+id+' अभी पूरा नहीं हो सकता।', cancelled:'आपका ऑर्डर '+id+' रद्द कर दिया गया है।', return_ok:'ऑर्डर '+id+' की वापसी मंज़ूर हो गई है।', return_no:'माफ़ कीजिए, ऑर्डर '+id+' की वापसी मंज़ूर नहीं हो सकी।', returned:'ऑर्डर '+id+' का सामान वापस मिल गया।'}
     : {accepted:'Your order '+id+' is accepted. We will pack it soon.'+(o.pay==='upi'&&!o.paid?' Please pay by UPI: '+(cfg.upi||''):''), packed:'Your order '+id+' is packed.', shipped:'Your order '+id+' is on the way.', pickup:'Your order '+id+' is ready. Please collect it from the shop.', delivered:'Your order '+id+' is delivered. Thank you! Returns are open for '+(cfg.returnDays||3)+' days.', rejected:'Sorry, order '+id+' cannot be completed right now.', cancelled:'Your order '+id+' has been cancelled.', return_ok:'Return for order '+id+' is approved.', return_no:'Sorry, the return for order '+id+' was not approved.', returned:'We have received the return for order '+id+'.'};
-  return (hi?'डायमंड फैशन्स: ':'Diamond Fashions: ') + (M[s]||'') + (hi?'\nट्रैक करें: ':'\nTrack: ') + location.origin + '/#track-' + id;
+  return (hi?'डायमंड फैशन्स: ':'Diamond Fashions: ') + (M[s]||'') + (hi?'\nट्रैक करें: ':'\nTrack: ') + (SITE || location.origin) + '/#track-' + id;
 }
 function orderCard(o){
   var c = el('div',{'class':'card'+(o.status==='new'?' new':'')});
@@ -302,16 +311,17 @@ function orderCard(o){
     (o.loc && o.loc.lat) ? el('span',null,[ el('a',{'class':'btn b-sm b-gold',target:'_blank',rel:'noopener',href:'https://www.google.com/maps/search/?api=1&query='+o.loc.lat+','+o.loc.lng,text:'📍 '+L('मैप पर देखें')}), ' ',
       el('a',{'class':'btn b-sm b-line',target:'_blank',rel:'noopener',href:'https://www.google.com/maps/dir/?api=1&destination='+o.loc.lat+','+o.loc.lng,text:'🧭 '+L('रास्ता')}),
       o.loc.acc ? el('span',{'class':'muted small',text:' ±'+o.loc.acc+' m'}) : null ]) : null,
-    o.delivery != null ? el('span',{text:L('डिलीवरी')}) : null, o.delivery != null ? el('span',null,[ (o.delivery ? rupees(o.delivery) : L('फ़्री'))+(o.distKm ? ' · '+o.distKm+' km' : ''), o.feeUtr ? el('span',{'class':'st ok',style:'margin-left:6px',text:L('UPI से भरा · UTR ')+o.feeUtr}) : null, o.feeShot ? el('div',{style:'margin-top:6px'},[ el('span',{'class':'st ok',text:L('UPI से भरा · स्क्रीनशॉट')}), el('a',{href:'#',style:'display:block;margin-top:6px',onclick:function(e){ e.preventDefault(); var w = window.open(''); if (w){ w.document.title = o.id; w.document.body.style.margin = '0'; w.document.body.innerHTML = '<img style="max-width:100%" src="'+o.feeShot+'">'; } }},[ el('img',{src:o.feeShot,alt:L('पेमेंट स्क्रीनशॉट'),style:'width:90px;max-height:160px;object-fit:cover;border-radius:6px;border:1px solid #ccc'}) ]) ]) : null, (o.feeUtr||o.feeShot) ? el('div',{'class':'muted small',text:L('बैंक/UPI ऐप में यह UTR और ₹')+(o.feePaid||o.delivery)+L(' मिलाकर देख लें')}) : null ]) : null,
+    o.delivery != null ? el('span',{text:L('डिलीवरी')}) : null, o.delivery != null ? el('span',null,[ (o.delivery ? rupees(o.delivery) : L('फ़्री'))+(o.distKm ? ' · '+o.distKm+' km' : ''), o.feeUtr ? el('span',{'class':'st ok',style:'margin-left:6px',text:L('UPI से भरा · UTR ')+o.feeUtr}) : null, o.feeShot ? el('div',{style:'margin-top:6px'},[ el('span',{'class':'st ok',text:L('UPI से भरा · स्क्रीनशॉट')}), el('a',{href:'#',style:'display:block;margin-top:6px',onclick:function(e){ e.preventDefault(); var w = window.open(''); if (w){ w.document.title = o.id; w.document.body.style.margin = '0'; var bi = w.document.createElement('img'); bi.style.maxWidth = '100%'; bi.src = safePic(o.feeShot); w.document.body.appendChild(bi); } }},[ el('img',{src:safePic(o.feeShot),alt:L('पेमेंट स्क्रीनशॉट'),style:'width:90px;max-height:160px;object-fit:cover;border-radius:6px;border:1px solid #ccc'}) ]) ]) : null, (o.feeUtr||o.feeShot) ? el('div',{'class':'muted small',text:L('बैंक/UPI ऐप में यह UTR और ₹')+(o.feePaid||o.delivery)+L(' मिलाकर देख लें')}) : null ]) : null,
     el('span',{text:L('पेमेंट')}), el('span',null,[ o.pay==='upi' ? 'UPI ' : 'COD ', o.pay==='upi' ? el('span',{'class':'st '+(o.paid?'ok':''),text:o.paid?L('पैसे मिले'):L('पैसे बाकी')}) : null,
       o.payUtr ? el('div',{style:'margin-top:4px'},[ el('span',{'class':'st',text:SL('ग्राहक ने भरा · UTR ','Customer paid · UTR ')+o.payUtr}) ]) : null,
-      o.payShot ? el('div',{style:'margin-top:6px'},[ el('span',{'class':'st',text:SL('ग्राहक ने भरा · स्क्रीनशॉट','Customer paid · screenshot')}), el('a',{href:'#',style:'display:block;margin-top:6px',onclick:function(e){ e.preventDefault(); var w = window.open(''); if (w){ w.document.title = o.id; w.document.body.style.margin = '0'; w.document.body.innerHTML = '<img style="max-width:100%" src="'+o.payShot+'">'; } }},[ el('img',{src:o.payShot,alt:SL('पेमेंट स्क्रीनशॉट','Payment screenshot'),style:'width:90px;max-height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--line)'}) ]) ]) : null,
+      o.payShot ? el('div',{style:'margin-top:6px'},[ el('span',{'class':'st',text:SL('ग्राहक ने भरा · स्क्रीनशॉट','Customer paid · screenshot')}), el('a',{href:'#',style:'display:block;margin-top:6px',onclick:function(e){ e.preventDefault(); var w = window.open(''); if (w){ w.document.title = o.id; w.document.body.style.margin = '0'; var bi = w.document.createElement('img'); bi.style.maxWidth = '100%'; bi.src = safePic(o.payShot); w.document.body.appendChild(bi); } }},[ el('img',{src:safePic(o.payShot),alt:SL('पेमेंट स्क्रीनशॉट','Payment screenshot'),style:'width:90px;max-height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--line)'}) ]) ]) : null,
       (o.pay==='upi' && (o.payUtr||o.payShot) && !o.paid) ? el('div',{'class':'small muted',style:'margin-top:4px',text:SL('बैंक/UPI ऐप में पैसे चेक करके "पेमेंट मिल गया" दबाएँ।','Check the money in your bank/UPI app, then tap "Payment received".')}) : null ]),
     o.card ? el('span',{text:SL('डिस्काउंट कार्ड','Discount card')}) : null, o.card ? el('span',{'class':'num',text:o.card}) : null,
     o.retRider ? el('span',{text:SL('वापसी उठाई','Return pickup')}) : null, o.retRider ? el('span',null,[ el('b',{text:o.retRiderName||o.retRider}), o.retAt ? ' · '+when(o.retAt) : '' ]) : null,
     o.note ? el('span',{text:L('नोट')}) : null, o.note ? el('span',{text:o.note}) : null
   ]));
   c.appendChild(el('ul',{'class':'items'}, (o.items||[]).map(function(i){ return el('li',null,[ el('span',{'class':'num small muted',text:(i.sku||'')+'  '}), i.name+(i.size?' ('+i.size+')':'')+' × '+i.qty, i.price ? el('b',{style:'float:right',text:rupees(i.price*i.qty)}) : null ]); })));
+  var pdf = priceDiff(o); if (pdf.length) c.appendChild(el('div',{'class':'msg err pdiff',style:'margin:4px 0 8px',text:SL('⚠️ दाम दुकान के दाम से अलग हैं (ऑर्डर → दुकान): ','⚠️ The prices are not the shop prices (order → shop): ')+pdf.join(' · ')}));
   c.appendChild(el('div',{'class':'row',style:'justify-content:space-between;font-weight:700;margin-bottom:8px'},[ el('span',{text:L('कुल')}), el('span',{'class':'num',text:rupees(o.total)+(o.allPriced===false?' + ?':'')}) ]));
   var acts = el('div',{'class':'row'});
   var go = function(s, label, cls){ acts.appendChild(el('button',{'class':'btn b-sm '+(cls||'b-gold'),type:'button',text:label,onclick:function(){ setStatus(o, s); }})); };
@@ -485,7 +495,7 @@ function tailorCard(r){
       mk.forEach(function(k){ t.appendChild(el('div',{style:'display:flex;justify-content:space-between;border-bottom:1px dashed #E5DCC8;padding:3px 0'},[ el('span',{text:k}), el('b',{text:m[k]+'"'}) ])); });
       box.appendChild(el('div',{style:'margin-top:6px;font-weight:700;font-size:13px',text:L('नाप (इंच)')})); box.appendChild(t);
     }
-    if (it.photo) box.appendChild(el('a',{href:it.photo,target:'_blank'},[ el('img',{src:it.photo,alt:'',style:'width:90px;height:110px;object-fit:cover;border-radius:8px;margin-top:8px'}) ]));
+    if (it.photo) box.appendChild(el('a',{href:/^https?:/i.test(it.photo) ? it.photo : '#',target:'_blank',onclick:function(e){ if (!/^https?:/i.test(it.photo)){ e.preventDefault(); var w = window.open(''); if (w){ var bi = w.document.createElement('img'); bi.style.maxWidth = '100%'; bi.src = safePic(it.photo); w.document.body.appendChild(bi); } } }},[ el('img',{src:safePic(it.photo),alt:'',style:'width:90px;height:110px;object-fit:cover;border-radius:8px;margin-top:8px'}) ]));
     c.appendChild(box);
   });
   var acts = el('div',{'class':'row',style:'margin-top:10px'});
@@ -532,7 +542,8 @@ function drawProducts(main){
   var have = {}; products.forEach(function(x){ have[x.id] = 1; });
   fetch(SITE+'/index.html', {cache:'no-store'}).then(function(r){ return r.text(); }).then(function(html){
     var m2 = /<script type="application\/json" id="shop-data">([\s\S]*?)<\/script>/.exec(html); if (!m2) return;
-    var miss = (JSON.parse(m2[1]).products||[]).filter(function(x){ return !have[x.id]; });
+    var wd = JSON.parse(m2[1]); if (wd.auto) return;
+    var miss = (wd.products||[]).filter(function(x){ return !have[x.id]; });
     if (!miss.length) return;
     main.appendChild(el('div',{'class':'card',style:'margin-top:14px'},[ el('p',{text:L('वेबसाइट पर कुछ नया सामान है जो Admin में नहीं है: ')+miss.map(function(x){ return x.name; }).join(', ')}),
       el('button',{'class':'btn b-gold',type:'button',text:L('वेबसाइट के नए सामान लाएँ')+' ('+miss.length+')',onclick:function(e){
@@ -700,6 +711,19 @@ function editProduct(p0){
   }
   render();
 }
+/* The website's product list is a ready-made file that is renewed twice an hour. What changes in between is noted in
+   config/shop: pCh = {product id: time}, cAt = time of the last banner / combo / rate change. Visitors then fetch only that. */
+var pubSig = null, pubCfg = null, pubNew = {}, pubT = null, PUB_SKIP = {social:1, hiName:1, hiDesc:1, hiSrc:1, pos:1, cost:1, buy:1, purchase:1, supplier:1};
+function sigOf(p){ var s = JSON.stringify(Object.keys(p).filter(function(k){ return !PUB_SKIP[k]; }).sort().map(function(k){ var v = p[k]; return [k, k === 'photos' ? (v||[]).map(function(x){ x = String(x); return x.length+x.slice(-24)+x.slice(x.length>>1, (x.length>>1)+24); }) : v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().map(function(q){ return [q, v[q]]; }) : v]; }));
+  var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length+':'+h; }
+function pubProducts(list){ var now = {}, ch = 0; list.forEach(function(p){ if (p.id) now[p.id] = sigOf(p); });
+  if (pubSig){ Object.keys(now).concat(Object.keys(pubSig)).forEach(function(id){ if (now[id] !== pubSig[id]){ pubNew[id] = 1; ch++; } }); }
+  pubSig = now; if (ch) pubSend(); }
+function pubConfig(docs){ var s = JSON.stringify(docs.filter(function(d){ return /^(banner_|bundle_|trates$)/.test(d.id); }).map(function(d){ return [d.id, sigOf(Object.assign({photos:[]}, d.data()))]; }).sort());
+  if (pubCfg != null && s !== pubCfg){ pubNew[''] = 1; pubSend(); } pubCfg = s; }
+function pubSend(){ clearTimeout(pubT); pubT = setTimeout(function(){ var ids = Object.keys(pubNew).filter(Boolean), cfg = pubNew[''], ref = db.collection('config').doc('shop'); pubNew = {};
+  ref.get().then(function(s){ var old = (s.exists && s.data().pCh) || {}, at = new Date().toISOString(), lim = Date.now() - 2*864e5, m = {}; Object.keys(old).forEach(function(k){ if (Date.parse(old[k]) > lim) m[k] = old[k]; }); ids.forEach(function(k){ m[k] = at; });
+    var u = {}; if (ids.length) u.pCh = m; if (cfg) u.cAt = at; return ref.update(u); }).catch(function(){}); }, 1500); }
 function importFromSite(btn, m){
   btn.disabled = true; m.textContent = L('वेबसाइट से सामान ला रहे हैं… (1–2 मिनट)'); m.className = 'msg';
   fetch(SITE+'/index.html', {cache:'no-store'}).then(function(r){ return r.text(); }).then(function(html){
@@ -1587,7 +1611,7 @@ function drawSilai(main){
   var cnt = function(f){ return all.filter(f).length; };
   var F = {active:[L('चालू'), function(r){ return ['delivered','cancelled'].indexOf(r.tstatus) < 0; }], appr:[L('अप्रूव बाकी'), function(r){ return !isApproved(r) && ['ready','delivered','cancelled'].indexOf(r.tstatus) < 0; }],
     work:[L('कारीगर के पास'), function(r){ return r.tstatus === 'cutting' || r.tstatus === 'stitching'; }], ready:[L('तैयार'), function(r){ return r.tstatus === 'ready'; }],
-    late:[L('लेट'), function(r){ var d = r.due || r.needBy; return d && ['ready','delivered','cancelled'].indexOf(r.tstatus) < 0 && d < new Date().toISOString().slice(0,10); }],
+    late:[L('लेट'), function(r){ var d = r.due || r.needBy; return d && ['ready','delivered','cancelled'].indexOf(r.tstatus) < 0 && d < localDay(); }],
     done:[L('दिए गए'), function(r){ return r.tstatus === 'delivered'; }], all:[L('सब'), function(){ return true; }]};
   main.appendChild(el('div',{'class':'row',style:'margin:10px 0'}, Object.keys(F).map(function(k){ return el('button',{'class':'btn b-sm '+(sfilter===k?'b-gold':'b-line'),type:'button',text:F[k][0]+' ('+cnt(F[k][1])+')',onclick:function(){ sfilter = k; redraw(); }}); })));
   var list = all.filter(F[sfilter][1]).sort(function(a,b){ var da = a.due||a.needBy||'9999', dbb = b.due||b.needBy||'9999'; return (a.status==='new'?0:1)-(b.status==='new'?0:1) || da.localeCompare(dbb) || (b.created||'').localeCompare(a.created||''); });
@@ -1597,7 +1621,7 @@ function drawSilai(main){
 function silaiCard(r){
   var c = tailorCard(r);
   var acts = c.lastChild; if (acts && acts.classList && acts.classList.contains('row')) acts.remove();
-  var st = r.tstatus || 'new', due = r.due || r.needBy || '', late = due && ['ready','delivered','cancelled'].indexOf(st) < 0 && due < new Date().toISOString().slice(0,10);
+  var st = r.tstatus || 'new', due = r.due || r.needBy || '', late = due && ['ready','delivered','cancelled'].indexOf(st) < 0 && due < localDay();
   var mj = kjobs[r._id] || {};
   var box = el('div',{style:'margin-top:10px;border-top:1px solid var(--line);padding-top:10px'});
   if (!isApproved(r) && ['ready','delivered','cancelled'].indexOf(st) < 0)
@@ -3489,7 +3513,7 @@ function listen(){
     var fresh = requests.filter(function(r){ return r.status === 'new' && seenReqs && !seenReqs[r._id]; }); if (!seenReqs) seenReqs = {}; requests.forEach(function(r){ seenReqs[r._id] = 1; });
     fresh.forEach(function(r){ var k = {cancel:'कैंसिल',return:'वापसी',exchange:'बदलाव',tailoring:'सिलाई'}[r.kind] || r.kind; notifyAdmin('📩 '+L('नई रिक्वेस्ट')+' · '+L(k), (r.orderId||r.name||'')+' '+(r.item||r.phone||''), 'r-'+r._id); });
     setBadge(); syncTjobs(); redraw(); }));
-  unsubs.push(db.collection('products').onSnapshot(function(s){ products = s.docs.map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); }); redraw(); socialWatch(); bannerMobFill(); }));
+  unsubs.push(db.collection('products').onSnapshot(function(s){ products = s.docs.map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); }); if (!s.metadata || !s.metadata.fromCache) pubProducts(products); redraw(); socialWatch(); bannerMobFill(); }));
   unsubs.push(metaRef().onSnapshot(function(s){ meta = s.exists ? s.data() : null; metaLoaded = true; if (tab === 'settings') redraw(); else if (tab === 'products' && !reelBusy && ((meta && meta.reelQueue) || []).length) reelCard(); socialWatch(); setTimeout(function(){ reelRetry(); }, 3000); }, function(){ metaLoaded = false; }));
   unsubs.push(db.collection('track').onSnapshot(function(s){ track = {}; s.docs.forEach(function(d){ track[d.id] = d.data(); }); }));
   unsubs.push(db.collection('karigars').onSnapshot(function(s){ karigars = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); }); if (tab === 'silai') redraw(); }, function(){}));
@@ -3507,7 +3531,7 @@ function listen(){
   unsubs.push(db.collection('stafflog').orderBy('at','desc').limit(3000).onSnapshot(function(s){ staffLog = s.docs.map(function(d){ return d.data(); }); if (tab === 'staff') redraw(); }, function(){}));
   unsubs.push(db.collection('cards').onSnapshot(function(s){ cards = s.docs.map(function(d){ return d.data(); }); if (tab === 'cards') redraw(); }, function(){}));
   unsubs.push(db.collection('reviews').orderBy('created','desc').limit(500).onSnapshot(function(s){ reviews = s.docs.map(function(d){ var x = d.data(); x._id = d.id; return x; }); if (tab === 'reviews') redraw(); }, function(){}));
-  unsubs.push(db.collection('config').onSnapshot(function(s){ bundles = s.docs.filter(function(d){ return d.id.indexOf('bundle_') === 0; }).map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); });
+  unsubs.push(db.collection('config').onSnapshot(function(s){ if (!s.metadata || !s.metadata.fromCache) pubConfig(s.docs); bundles = s.docs.filter(function(d){ return d.id.indexOf('bundle_') === 0; }).map(function(d){ return d.data(); }).sort(function(a,b){ return (a.order||0)-(b.order||0); });
     banners = s.docs.filter(function(d){ return d.id.indexOf('banner_') === 0; }).map(function(d){ var x = d.data(); x._id = d.id; return x; }).sort(function(a,b){ return (a.order||0)-(b.order||0); }); if (products.length) bannerMobFill(); if (tab === 'banners') redraw(); }));
 }
 auth.getRedirectResult().catch(function(){});
