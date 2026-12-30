@@ -1088,8 +1088,8 @@ function restoreForms(){ FORM_IDS.forEach(function(id){ var n=document.getElemen
 
 /* ---------- frame ---------- */
 var app = document.getElementById('app');
-/* the new home page: shown only with ?new=1 until the owner says yes */
-var N1 = /[?&]new=1/.test(location.search), maxP = 0;
+/* the new home page; ?old=1 still shows the earlier one */
+var N1 = !/[?&]old=1/.test(location.search), maxP = 0, lastF = 'all';
 if (N1) document.documentElement.classList.add('n1');
 var N1T = {en:{fresh:'New arrivals',price:'Shop by price',upto:'Up to',all:'All products',dir:'Also at our shop',dirs:'Photos and prices are coming soon. Ask on WhatsApp or visit the shop.',dirc:'Also available',ask:'Ask',tl:'Book your stitching',wa:'Hello Diamond Fashions! Please tell me the price of: '},
   hi:{fresh:'नया माल',price:'दाम से चुनें',upto:'सिर्फ़ इतने तक',all:'सारा सामान',dir:'दुकान पर यह भी मिलता है',dirs:'फ़ोटो और दाम जल्द आएँगे। WhatsApp पर पूछें या दुकान आएँ।',dirc:'यह भी मिलता है',ask:'पूछें',tl:'सिलाई बुक करें',wa:'नमस्ते डायमंड फैशन्स! इनका दाम बताइए: '}};
@@ -1370,6 +1370,7 @@ function renderCats(){
 }
 function renderChips(){
   var box = document.getElementById('chips'); box.innerHTML='';
+  if (filter !== lastF){ maxP = 0; lastF = filter; }   // another category: the price choice ends
   var keys = CAT_KEYS;
   if (N1){ var wr = document.querySelector('.promo .wrap'); if (wr && box.parentNode !== wr) wr.insertBefore(box, wr.firstChild);
     var has = function(k){ return k === 'all' ? 2 : products.some(function(p){ return ready(p) && catOf(p) === k; }) ? 1 : 0; }; keys = CAT_KEYS.slice().sort(function(a, b){ return has(b) - has(a) || CAT_KEYS.indexOf(a) - CAT_KEYS.indexOf(b); }); }
