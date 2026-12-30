@@ -33,6 +33,19 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--sign-gold);outline-offset:2px}
 [hidden]{display:none!important}
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+details.sec>summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 16px;cursor:pointer;list-style:none;border-radius:14px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .ic{font-size:22px;width:28px;text-align:center;flex:none}
+details.sec>summary .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+details.sec>summary .tx b{font-size:16px}
+details.sec>summary::after{content:'';width:9px;height:9px;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.sec[open]>summary{border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+details.sec>.in{padding:14px 16px}
+details.sec .sec{background:var(--bg);border-radius:12px}
+details.sec .sec>summary{min-height:50px;padding:6px 12px}
+details.sec .sec>.in{padding:12px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px))}
 header{background:var(--navy);color:var(--on-navy);position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;flex-wrap:wrap}
@@ -226,6 +239,9 @@ function setBadge(){ var n = newCount() + reqCount(); try { if (navigator.setApp
 var seenOrders = null, seenReqs = null;
 function reqCount(){ return requests.filter(function(r){ return r.status==='new' && r.kind !== 'tailoring'; }).length; }
 function draw(){
+  var typed = {};
+  if (tab !== 'settings') SOPEN = {};
+  else [].forEach.call(document.querySelectorAll('details.sec input[data-typed]'), function(x){ if (x.id) typed[x.id] = x.type === 'checkbox' ? x.checked : x.value; });
   var y = window.scrollY;
   app.innerHTML = '';
   var head = el('header',null,[ el('div',{'class':'wrap'},[
@@ -240,6 +256,7 @@ function draw(){
   var main = el('main',{'class':'wrap'});
   app.appendChild(main);
   ({orders:drawOrders, requests:drawRequests, products:drawProducts, banners:drawBanners, reviews:drawReviews, stock:drawStock, riders:drawRiders, silai:drawSilai, staff:drawStaff, cards:drawCards, settings:drawSettings})[tab](main);
+  Object.keys(typed).forEach(function(id){ var x = document.getElementById(id); if (!x) return; if (x.type === 'checkbox') x.checked = typed[id]; else x.value = typed[id]; x.setAttribute('data-typed','1'); });
   window.scrollTo(0, y);
 }
 
@@ -1225,14 +1242,14 @@ function aiDescribe(p, lang){
   });
 }
 function drawGemini(main){
-  var card = el('div',{'class':'card'},[ el('h3',{style:'margin:0 0 6px',text:'✨ '+SL('AI से सामान का विवरण (Google Gemini)','AI product description (Google Gemini)')}),
-    el('p',{'class':'muted small',html:SL('1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> खोलें (अपने Gmail से) → <b>Create API key</b>। 2. key कॉपी करके नीचे डालें → सेव। फिर हर सामान में “✨ AI से लिखें” बटन चलेगा। key सिर्फ़ आपके Admin में रहती है।','1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (with your Gmail) → <b>Create API key</b>. 2. Copy the key, paste it below → Save. The “✨ Write with AI” button then works in every product. The key stays only in your Admin.')}) ]);
+  var card = secBox(main, 'gem', '✨', SL('AI से सामान का विवरण','AI product description'), 'Google Gemini' + (meta && meta.geminiKey ? ' · ✅' : ''));
+  card.appendChild(el('p',{'class':'muted small',html:SL('1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> खोलें (अपने Gmail से) → <b>Create API key</b>। 2. key कॉपी करके नीचे डालें → सेव। फिर हर सामान में “✨ AI से लिखें” बटन चलेगा। key सिर्फ़ आपके Admin में रहती है।','1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (with your Gmail) → <b>Create API key</b>. 2. Copy the key, paste it below → Save. The “✨ Write with AI” button then works in every product. The key stays only in your Admin.')}) );
   var kIn = el('input',{type:'password',value:(meta && meta.geminiKey) || '',placeholder:'AIza…',autocomplete:'off',style:'width:100%'}), m = el('p',{'class':'msg'});
   card.appendChild(el('div',{'class':'field'},[ el('label',{text:'Gemini API key'}), kIn ]));
   card.appendChild(el('div',{'class':'row'},[ el('button',{'class':'btn b-gold',type:'button',text:L('सेव करें'),onclick:function(){ gemModel = ''; gemList = null; metaRef().set({geminiKey:kIn.value.trim()}, {merge:true}).then(function(){ m.textContent = L('सेव हो गया ✓'); m.className = 'msg ok'; }, function(e){ m.textContent = e.message; m.className = 'msg err'; }); }}),
     el('button',{'class':'btn b-line',type:'button',text:'▶ '+SL('टेस्ट करें','Test'),onclick:function(){ gemModel = ''; gemList = null; m.textContent = '…'; m.className = 'msg';
       gemGenerate(kIn.value.trim(), [{text:'Write one short friendly line in Hindi welcoming customers to Diamond Fashions clothing shop.'}], false).then(function(txt){ m.textContent = '✓ ' + SL('चल रहा है','Working') + ' (' + gemModel + '): ' + String(txt).trim().slice(0, 120); m.className = 'msg ok'; }, function(e){ m.textContent = e.message; m.className = 'msg err'; }); }}) ]));
-  card.appendChild(m); main.appendChild(card);
+  card.appendChild(m);
 }
 /* website + admin show / hide switches */
 var HIDE_SITE = [['tailor','सिलाई (टेलरिंग) वाला हिस्सा','Tailoring section'],['returns','वापसी (Return)','Returns'],['track','ऑर्डर ट्रैक','Track order'],['banners','ऊपर के बैनर','Top banners'],['bundles','कॉम्बो ऑफ़र','Combo offers'],['rails','सामान की लाइनें (ऑफ़र, कैटेगरी)','Product rows (deals, categories)'],['reviews','रेटिंग और रिव्यू','Ratings & reviews'],['bell','“ऑफ़र की सूचना” बटन','“Offer alerts” button'],['social','Facebook / Instagram / YouTube बटन','Facebook / Instagram / YouTube buttons'],['follow','“हमसे जुड़ें” वाला हिस्सा','“Follow us” section'],['wa','WhatsApp बटन','WhatsApp buttons'],['appbanner','“ऐप इंस्टॉल करें” पट्टी','“Install app” strip'],['card','ग्राहक के खाते में डिस्काउंट कार्ड','Discount card in customer account']];
@@ -1240,13 +1257,12 @@ var ADM_TABS_HIDEABLE = [['requests','रिक्वेस्ट','Requests'],[
 function drawHide(main){
   var hide = Object.assign({}, (cfg && cfg.hide) || {}), ah = ((cfg && cfg.admHide) || []).slice(), m = el('span',{'class':'small'});
   function saveSite(){ db.collection('config').doc('shop').set({hide:hide}, {merge:true}).then(function(){ m.textContent = '✓'; }, function(e){ m.textContent = e.message; }); }
-  var card = el('div',{'class':'card'},[ el('h3',{style:'margin:0 0 6px',text:'👁 '+SL('क्या दिखाएँ, क्या छुपाएँ','Show / hide features')}), el('p',{'class':'muted small',text:SL('जो चीज़ आप इस्तेमाल नहीं करते, उसका ✓ हटा दें — वह वेबसाइट या Admin से छुप जाएगी। फिर से ✓ लगाते ही वापस आ जाएगी।','Untick anything you do not use and it hides from the website or Admin. Tick it again to bring it back.')}), m ]);
+  var card = secBox(main, 'hide', '👁', SL('क्या दिखाएँ, क्या छुपाएँ','Show / hide features'), SL('वेबसाइट और Admin के हिस्से','Parts of the website and Admin')); card.appendChild(el('p',{'class':'muted small',text:SL('जो चीज़ आप इस्तेमाल नहीं करते, उसका ✓ हटा दें — वह वेबसाइट या Admin से छुप जाएगी। फिर से ✓ लगाते ही वापस आ जाएगी।','Untick anything you do not use and it hides from the website or Admin. Tick it again to bring it back.')})); card.appendChild(m);
   card.appendChild(el('b',{text:SL('वेबसाइट पर','On the website')}));
   HIDE_SITE.forEach(function(h){ card.appendChild(el('label',{'class':'row',style:'margin:6px 0'},[ el('input',{type:'checkbox',checked:hide[h[0]]?null:'checked',onchange:function(e){ if (e.target.checked) delete hide[h[0]]; else hide[h[0]] = true; saveSite(); }}), ' '+SL(h[1],h[2]) ])); });
   card.appendChild(el('b',{style:'display:block;margin-top:10px',text:SL('Admin के टैब','Admin tabs')}));
   ADM_TABS_HIDEABLE.forEach(function(h){ card.appendChild(el('label',{'class':'row',style:'margin:6px 0'},[ el('input',{type:'checkbox',checked:ah.indexOf(h[0]) >= 0 ? null : 'checked',onchange:function(e){ ah = ah.filter(function(k){ return k !== h[0]; }); if (!e.target.checked) ah.push(h[0]); db.collection('config').doc('shop').set({admHide:ah}, {merge:true}).then(function(){ m.textContent = '✓'; }); }}), ' '+SL(h[1],h[2]) ])); });
   card.appendChild(el('p',{'class':'muted small',text:SL('COD, UPI और डिलीवरी ऊपर “दुकान की सेटिंग” में हैं।','COD, UPI and delivery are in “Shop settings” above.')}));
-  main.appendChild(card);
 }
 
 /* ---------- reviews ---------- */
@@ -1455,8 +1471,8 @@ function drawDelivery(main){
   setTimeout(function(){ var ex = document.getElementById('d-ex'); if (!ex) return; var upd = function(){ var g = function(id){ return parseFloat(document.getElementById(id).value)||0; }, k = g('d-km'), f = g('d-fee'), sk = g('d-skm')||2, sf = g('d-sfee');
     ex.textContent = L('उदाहरण: ')+k+L(' km तक फ़्री · ')+k+'–'+(k+sk)+' km = ₹'+f+' · '+(k+sk)+'–'+(k+2*sk)+' km = ₹'+(f+sf)+' · '+(k+2*sk)+'–'+(k+3*sk)+' km = ₹'+(f+2*sf)+' · '+L('इससे दूर डिलीवरी नहीं: ')+(parseFloat(document.getElementById('d-max').value)||30)+' km'; };
     ['d-km','d-fee','d-skm','d-sfee','d-max'].forEach(function(id){ document.getElementById(id).oninput = upd; }); upd(); }, 0);
-  main.appendChild(el('h2',{style:'margin-top:22px',text:L('घर डिलीवरी चार्ज')}));
-  main.appendChild(el('div',{'class':'card'},[
+  main = secBox(main, 'del', '🚚', L('घर डिलीवरी चार्ज'), SL('दुकान की लोकेशन, km और चार्ज','Shop location, km and charges'));
+  main.appendChild(el('div',null,[
     el('p',{'class':'muted small',text:L('ग्राहक ऑर्डर में अपनी लोकेशन भेजेगा तो वेबसाइट दुकान से दूरी नापकर अपने-आप चार्ज जोड़ देगी।')}),
     el('div',{'class':'field'},[ el('label',{'for':'d-ll',text:L('दुकान की लोकेशन (lat, lng — या Google Maps लिंक पेस्ट करें)')}), ll, el('div',{'class':'row',style:'margin-top:6px'},[ here, view ]) ]),
     el('div',{'class':'two'},[
@@ -1937,22 +1953,39 @@ function drawRiders(main){
         el('button',{'class':'btn b-sm b-line',type:'button',text:L('हटाएँ'),onclick:function(){ if (confirm(L('पूरी तरह हटाएँ?'))) db.collection('riders').doc(r._id).delete(); }}) ]) ]));
   });
 }
-function drawSettings(main){
+/* Settings: every group is one closed line; a tap opens it. What is open stays open while this screen redraws, and closes again when you leave Settings. */
+var SOPEN = {};
+function secBox(parent, id, icon, title, hint){
+  var inn = el('div',{'class':'in'}), d = el('details',{'class':'sec'},[ el('summary',null,[ el('span',{'class':'ic','aria-hidden':'true',text:icon}), el('span',{'class':'tx'},[ el('b',{text:title}), hint ? el('span',{'class':'muted small',text:hint}) : null ]) ]), inn ]);
+  d.id = 'sec-' + id; d.open = !!SOPEN[id]; d.addEventListener('toggle', function(){ if (d.isConnected) SOPEN[id] = d.open; });
+  inn.addEventListener('input', function(e){ if (e.target.id) e.target.setAttribute('data-typed','1'); });
+  parent.appendChild(d); return inn;
+}
+function shopSave(get){
   var m = el('p',{'class':'msg'});
+  return el('div',null,[ el('button',{'class':'btn b-gold',type:'button',text:L('सेव करें'),onclick:function(e){
+    var u = get(); [].forEach.call(e.target.closest('.in').querySelectorAll('[data-typed]'), function(x){ x.removeAttribute('data-typed'); });
+    db.collection('config').doc('shop').set(u, {merge:true}).then(function(){ m.textContent=L('सेव हो गया ✓'); m.className='msg ok'; toast(L('सेव हो गया ✓')); }, function(e){ m.textContent=L('नहीं हुआ: ')+e.message; m.className='msg err'; }); }}), m ]);
+}
+function drawSettings(main){
   main.appendChild(el('h2',{text:L('दुकान की सेटिंग')}));
-  var f = el('div',{'class':'card'},[
-    el('div',{'class':'field'},[ el('label',{text:'UPI ID'}), el('input',{id:'s-upi',value:cfg.upi||''}) ]),
-    el('div',{'class':'field'},[ el('label',{text:L('WhatsApp नंबर (91 के साथ, जैसे 918874129818)')}), el('input',{id:'s-wa',value:cfg.waNumber||'',inputmode:'tel'}) ]),
-    el('div',{'class':'field'},[ el('label',{text:L('वापसी कितने दिन में')}), el('input',{id:'s-days',value:cfg.returnDays||3,inputmode:'numeric'}) ]),
-    el('div',{'class':'field'},[ el('label',{text:SL('Instagram लिंक','Instagram link')}), el('input',{id:'s-ig',value:cfg.igUrl||'',placeholder:'https://www.instagram.com/…'}) ]),
-    el('div',{'class':'field'},[ el('label',{text:SL('Facebook पेज लिंक','Facebook Page link')}), el('input',{id:'s-fb',value:cfg.fbUrl||'',placeholder:'https://www.facebook.com/…'}) ]),
-    el('div',{'class':'field'},[ el('label',{text:SL('YouTube चैनल लिंक (वेबसाइट पर ऊपर YouTube का लोगो दिखेगा)','YouTube channel link (shows the YouTube logo at the top of the website)')}), el('input',{id:'s-yt',value:cfg.ytUrl||'',placeholder:'https://www.youtube.com/@…'}) ]),
-    el('label',{'class':'row',style:'margin-bottom:12px'},[ el('input',{type:'checkbox',id:'s-cod',checked:cfg.cod!==false?'checked':null}), L(' कैश ऑन डिलीवरी (COD) चालू') ]),
-    el('button',{'class':'btn b-gold',type:'button',text:L('सेव करें'),onclick:function(){
-      var upd = {upi:document.getElementById('s-upi').value.trim(), waNumber:digits(document.getElementById('s-wa').value), returnDays:parseInt(document.getElementById('s-days').value,10)||3, cod:document.getElementById('s-cod').checked, igUrl:document.getElementById('s-ig').value.trim(), fbUrl:document.getElementById('s-fb').value.trim(), ytUrl:document.getElementById('s-yt').value.trim()};
-      db.collection('config').doc('shop').set(upd, {merge:true}).then(function(){ m.textContent=L('सेव हो गया ✓'); m.className='msg ok'; }, function(e){ m.textContent=L('नहीं हुआ: ')+e.message; m.className='msg err'; });
-    }}), m ]);
-  main.appendChild(f);
+  main.appendChild(el('p',{'class':'muted small',style:'margin:-6px 0 12px',text:SL('जो बदलना हो, उस लाइन पर दबाएँ','Tap a line to open it')}));
+  var val = function(id){ return document.getElementById(id).value.trim(); }, fld = function(id, label, v, more){ return el('div',{'class':'field'},[ el('label',{'for':id,text:label}), el('input',Object.assign({id:id,value:v}, more || {})) ]); }, b;
+  b = secBox(main, 'pay', '💳', SL('पेमेंट','Payment'), SL('UPI ID, कैश ऑन डिलीवरी','UPI ID, cash on delivery'));
+  b.appendChild(fld('s-upi', 'UPI ID', cfg.upi||''));
+  b.appendChild(el('label',{'class':'row',style:'margin-bottom:12px'},[ el('input',{type:'checkbox',id:'s-cod',checked:cfg.cod!==false?'checked':null}), L(' कैश ऑन डिलीवरी (COD) चालू') ]));
+  b.appendChild(shopSave(function(){ return {upi:val('s-upi'), cod:document.getElementById('s-cod').checked}; }));
+  b = secBox(main, 'wa', '💬', SL('WhatsApp नंबर','WhatsApp number'), SL('जिस पर ग्राहक मैसेज करते हैं','Where customers message you'));
+  b.appendChild(fld('s-wa', L('WhatsApp नंबर (91 के साथ, जैसे 918874129818)'), cfg.waNumber||'', {inputmode:'tel'}));
+  b.appendChild(shopSave(function(){ return {waNumber:digits(val('s-wa'))}; }));
+  b = secBox(main, 'ret', '↩️', SL('वापसी (रिटर्न)','Returns'), SL('कितने दिन में वापसी','Return window in days'));
+  b.appendChild(fld('s-days', L('वापसी कितने दिन में'), cfg.returnDays||3, {inputmode:'numeric'}));
+  b.appendChild(shopSave(function(){ return {returnDays:parseInt(val('s-days'),10)||3}; }));
+  b = secBox(main, 'links', '🔗', SL('सोशल मीडिया लिंक','Social media links'), 'Instagram, Facebook, YouTube');
+  b.appendChild(fld('s-ig', SL('Instagram लिंक','Instagram link'), cfg.igUrl||'', {placeholder:'https://www.instagram.com/…'}));
+  b.appendChild(fld('s-fb', SL('Facebook पेज लिंक','Facebook Page link'), cfg.fbUrl||'', {placeholder:'https://www.facebook.com/…'}));
+  b.appendChild(fld('s-yt', SL('YouTube चैनल लिंक (वेबसाइट पर ऊपर YouTube का लोगो दिखेगा)','YouTube channel link (shows the YouTube logo at the top of the website)'), cfg.ytUrl||'', {placeholder:'https://www.youtube.com/@…'}));
+  b.appendChild(shopSave(function(){ return {igUrl:val('s-ig'), fbUrl:val('s-fb'), ytUrl:val('s-yt')}; }));
   drawDelivery(main);
   // fill the website's social links from the connected accounts the first time
   if (meta && meta.pageId && (!cfg.fbUrl || (!cfg.igUrl && meta.igUser))){ var su = {}; if (!cfg.fbUrl) su.fbUrl = 'https://www.facebook.com/' + meta.pageId; if (!cfg.igUrl && meta.igUser) su.igUrl = 'https://www.instagram.com/' + meta.igUser + '/';
@@ -2168,27 +2201,35 @@ function toast(t, bad){ var n = el('div',{style:'position:fixed;left:50%;bottom:
 /* settings card */
 function drawSocial(main){
   var m = el('p',{'class':'msg'});
-  var card = el('div',{'class':'card'},[ el('h3',{style:'margin:0 0 6px',text:SL('Facebook और Instagram पर अपने-आप पोस्ट','Auto-post to Facebook & Instagram')}) ]);
-  main.appendChild(card);
+  var linked = !!(meta && meta.pageToken), nWait = ((meta && meta.reelQueue) || []).length;
+  var card = secBox(main, 'soc', '📣', SL('Facebook और Instagram पर अपने-आप पोस्ट','Auto-post to Facebook & Instagram'), linked ? '✅ '+SL('जुड़ा हुआ','Connected')+(nWait ? ' · '+nWait+SL(' Reel बाक़ी',' Reel waiting') : '') : metaLoaded ? SL('अभी नहीं जुड़ा','Not connected yet') : '…');
   if (!metaLoaded){ card.appendChild(el('p',{'class':'muted',text:SL('लोड हो रहा है… अगर यह न हटे तो Firestore Rules में "secret" वाला हिस्सा जोड़ें।','Loading… If this stays, add the "secret" part to your Firestore Rules.')})); return; }
   if (meta && meta.pageToken){
     card.appendChild(el('p',{html:'✅ '+SL('जुड़ा हुआ:','Connected:')+' <b>Facebook: '+(meta.pageName||meta.pageId)+'</b>'+(meta.igId?' · <b>Instagram: @'+(meta.igUser||meta.igId)+'</b>':' · '+SL('Instagram नहीं जुड़ा (पेज से Instagram Business खाता लिंक करें)','Instagram not linked (link an Instagram Business account to the Page)'))}));
+    var sPost = secBox(card, 'soc-post', '📝', SL('क्या और कब पोस्ट हो','What to post, and when'), SL('नया माल, कम स्टॉक, भाषा','New items, low stock, language')),
+      sVid = secBox(card, 'soc-vid', '🎬', SL('वीडियो और संगीत','Video and music'), SL('वीडियो का डिज़ाइन, गाना','Video design, music')),
+      sVoice = secBox(card, 'soc-voice', '🤖', SL('AI लेडी आवाज़','AI ladies voice'), meta.voice==='ai' ? SL('चालू','On') : SL('बंद','Off')),
+      sCld = secBox(card, 'soc-cld', '📷', SL('Instagram Reel के लिए वीडियो की जगह','Video space for Instagram Reels'), meta.cldName && meta.cldPreset ? '✅ Cloudinary' : SL('Cloudinary अभी नहीं जुड़ा','Cloudinary not set up yet')),
+      sWait = nWait ? secBox(card, 'soc-wait', '⏳', SL('Instagram पर भेजनी बाक़ी Reels','Reels still to go to Instagram'), String(nWait)) : null,
+      sLog = (meta.log || []).length ? secBox(card, 'soc-log', '🕘', SL('हाल की पोस्ट','Recent posts')) : null,
+      sCon = secBox(card, 'soc-con', '🔌', SL('कनेक्शन','Connection'), SL('हटाना हो तो','To disconnect')),
+      sBell = secBox(main, 'bell', '🔔', SL('ग्राहकों को सूचना','Customer notifications'), 'OneSignal');
     var chk = function(key, label){ return el('label',{'class':'row',style:'margin:6px 0'},[ el('input',{type:'checkbox',checked:meta[key]!==false?'checked':null,onchange:function(e){ var u = {}; u[key] = e.target.checked; metaRef().set(u,{merge:true}); }}), ' '+label ]); };
     var cl = el('select',{style:'min-height:40px;border-radius:8px',onchange:function(e){ metaRef().set({capLang:e.target.value},{merge:true}); }},[ el('option',{value:'hi',text:'हिंदी'}), el('option',{value:'both',text:SL('हिंदी + English','Hindi + English')}), el('option',{value:'en',text:'English'}) ]);
     cl.value = meta.capLang || 'hi';
-    card.appendChild(el('div',{'class':'row',style:'margin:6px 0'},[ el('b',{text:SL('पोस्ट का विवरण किस भाषा में','Post text language')}), cl, el('span',{'class':'small muted',text:SL('(सामान का नाम Gemini से हिंदी में बदलता है)','(item name is put into Hindi with Gemini)')}) ]));
-    card.appendChild(chk('autoNew', SL('नया सामान (फ़ोटो के साथ) सेव होते ही पोस्ट करें','Post new items (with a photo) as soon as they are saved')));
-    card.appendChild(chk('director', SL('🎬 अपने-आप वाले वीडियो में Gemini डायरेक्टर (फ़ोटो का क्रम, हर फ़ोटो पर हिंदी लाइन, संगीत)','🎬 Gemini director in automatic videos (photo order, a Hindi line on each photo, music)')));
-    card.appendChild(chk('autoLow', SL('जब किसी सामान के कम पीस बचें तो पोस्ट करें','Post when an item is running low')));
-    card.appendChild(chk('lowRepost', SL('स्टॉक और कम हो तो असली बचे पीस के साथ नई पोस्ट (पुरानी Facebook पोस्ट हट जाएगी, ख़त्म होने पर भी हटेगी)','When stock drops further, post again with the real number left (the old Facebook post is removed, also when sold out)')));
-    card.appendChild(chk('video', SL('3 या ज़्यादा फ़ोटो हों तो फ़ोटो की जगह वीडियो (Reel) बनाकर पोस्ट करें','If an item has 3 or more photos, make and post a video (Reel) instead of a photo')));
-    var vs = el('select',{style:'min-height:40px;border-radius:8px;margin:2px 0 8px 26px',onchange:function(e){ metaRef().set({vstyle:e.target.value},{merge:true}); }},
+    sPost.appendChild(el('div',{'class':'row',style:'margin:6px 0'},[ el('b',{text:SL('पोस्ट का विवरण किस भाषा में','Post text language')}), cl, el('span',{'class':'small muted',text:SL('(सामान का नाम Gemini से हिंदी में बदलता है)','(item name is put into Hindi with Gemini)')}) ]));
+    sPost.appendChild(chk('autoNew', SL('नया सामान (फ़ोटो के साथ) सेव होते ही पोस्ट करें','Post new items (with a photo) as soon as they are saved')));
+    sVid.appendChild(chk('director', SL('🎬 अपने-आप वाले वीडियो में Gemini डायरेक्टर (फ़ोटो का क्रम, हर फ़ोटो पर हिंदी लाइन, संगीत)','🎬 Gemini director in automatic videos (photo order, a Hindi line on each photo, music)')));
+    sPost.appendChild(chk('autoLow', SL('जब किसी सामान के कम पीस बचें तो पोस्ट करें','Post when an item is running low')));
+    sPost.appendChild(chk('lowRepost', SL('स्टॉक और कम हो तो असली बचे पीस के साथ नई पोस्ट (पुरानी Facebook पोस्ट हट जाएगी, ख़त्म होने पर भी हटेगी)','When stock drops further, post again with the real number left (the old Facebook post is removed, also when sold out)')));
+    sVid.appendChild(chk('video', SL('3 या ज़्यादा फ़ोटो हों तो फ़ोटो की जगह वीडियो (Reel) बनाकर पोस्ट करें','If an item has 3 or more photos, make and post a video (Reel) instead of a photo')));
+    var vs = el('select',{style:'min-height:40px;border-radius:8px;margin:2px 0 8px 26px;max-width:calc(100% - 26px)',onchange:function(e){ metaRef().set({vstyle:e.target.value},{merge:true}); }},
       [['cam60',SL('कैमरा स्टाइल वीडियो · 1 मिनट','Camera-style video · 1 min')],['cam30',SL('कैमरा स्टाइल वीडियो · 30 सेकंड','Camera-style video · 30 sec')],['slide',SL('स्लाइड शो · 20 सेकंड','Slideshow · 20 sec')]].concat(VDESIGNS.filter(function(d){ return d[0] !== 'rang'; }).map(function(d){ return [d[0], SL(d[1], d[2])]; })).map(function(o){ return el('option',{value:o[0],text:o[1]}); }));
-    vs.value = meta.vstyle || 'cam60'; card.appendChild(vs);
-    var ms = el('select',{style:'min-height:40px;border-radius:8px;margin:0 0 8px 26px',onchange:function(e){ metaRef().set({music:e.target.value},{merge:true}); }},
+    vs.value = meta.vstyle || 'cam60'; sVid.appendChild(vs);
+    var ms = el('select',{style:'min-height:40px;border-radius:8px;margin:0 0 8px 26px;max-width:calc(100% - 26px)',onchange:function(e){ metaRef().set({music:e.target.value},{merge:true}); }},
       MUSIC_STYLES.map(function(m){ return el('option',{value:m[0],text:'🎵 '+(LANG==='en'?m[1]:m[2])}); }));
-    ms.value = meta.music || 'festive'; card.appendChild(ms);
-    var vc = el('div',{style:'margin:0 0 10px 26px;padding:10px;border:1px dashed var(--line);border-radius:10px'});
+    ms.value = meta.music || 'festive'; sVid.appendChild(ms);
+    var vc = el('div');
     vc.appendChild(el('b',{text:'🤖 '+SL('अपने-आप वाले वीडियो में AI लेडी आवाज़ (हिंदी)','AI ladies voice (Hindi) in automatic videos')}));
     vc.appendChild(el('label',{'class':'row',style:'margin:6px 0'},[ el('input',{type:'checkbox',checked:meta.voice==='ai'?'checked':null,onchange:function(e){ metaRef().set({voice:e.target.checked?'ai':'none'},{merge:true}); }}), ' '+SL('चालू','On') ]));
     var kIn = el('input',{type:'password',placeholder:SL('Google Cloud key (Gemini आवाज़ के लिए खाली छोड़ें)','Google Cloud key (leave empty for Gemini voice)'),value:meta.ttsKey||'',style:'width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px'});
@@ -2202,8 +2243,8 @@ function drawSocial(main){
     vc.appendChild(vMsg);
     vc.appendChild(el('p',{'class':'small',style:'margin:8px 0 4px',html:SL('✅ <b>आसान तरीका:</b> ऊपर लिस्ट में कोई <b>Gemini</b> आवाज़ चुनें, key वाला डिब्बा खाली छोड़ें और सेव करें — वही Gemini key चलेगी जो “AI से सामान का विवरण” में डाली है।','✅ <b>Easy way:</b> pick a <b>Gemini</b> voice in the list above, leave the key box empty and Save — the same Gemini key from “AI product description” is used.')}));
     vc.appendChild(el('p',{'class':'muted small',text:SL('या Key कहाँ से: console.cloud.google.com → प्रोजेक्ट diamond-fashions → "Cloud Text-to-Speech API" Enable → APIs & Services → Credentials → Create credentials → API key। इसके लिए Google Cloud में billing (कार्ड) चालू होनी चाहिए; हर महीने एक तय सीमा तक मुफ़्त है।','Get a key: console.cloud.google.com → project diamond-fashions → enable "Cloud Text-to-Speech API" → APIs & Services → Credentials → Create credentials → API key. Google Cloud billing (a card) must be on; a monthly amount is free.')}));
-    card.appendChild(vc);
-    var oc = el('div',{style:'margin:0 0 10px 26px;padding:10px;border:1px dashed var(--line);border-radius:10px'});
+    sVoice.appendChild(vc);
+    var oc = el('div');
     oc.appendChild(el('b',{text:'🔔 '+SL('ग्राहकों को सूचना (OneSignal)','Customer notifications (OneSignal)')}));
     var oIn = el('input',{type:'password',placeholder:'OneSignal REST API key (os_v2_app_…)',value:meta.osKey||'',style:'width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin-top:6px'});
     var oMsg = el('p',{'class':'msg'});
@@ -2212,8 +2253,8 @@ function drawSocial(main){
     oc.appendChild(el('div',{'class':'row'},[ el('button',{'class':'btn b-sm b-gold',type:'button',text:SL('सेव करें','Save'),onclick:function(){ metaRef().set({osKey:oIn.value.trim()},{merge:true}).then(function(){ oMsg.textContent = SL('सेव हो गया ✓ (यह key सिर्फ़ Admin में रहती है, वेबसाइट पर नहीं)','Saved ✓ (the key stays in Admin only, never on the website)'); oMsg.className = 'msg ok'; }); }}),
       el('button',{'class':'btn b-sm b-line',type:'button',text:'▶ '+SL('टेस्ट सूचना भेजें','Send test'),onclick:function(){ var m0 = meta; meta = Object.assign({}, meta, {osKey:oIn.value.trim()}); oMsg.textContent = '…'; oMsg.className = 'msg';
         osSend('Diamond Fashions', SL('टेस्ट सूचना ✓','Test notification ✓'), 'https://diamondfashions.in/').then(function(j){ meta = m0; oMsg.textContent = SL('भेज दी गई ✓','Sent ✓') + (j.recipients ? ' (' + j.recipients + ')' : ''); oMsg.className = 'msg ok'; }, function(e){ meta = m0; oMsg.textContent = e.message; oMsg.className = 'msg err'; }); }}) ]));
-    oc.appendChild(oMsg); card.appendChild(oc);
-    var cc = el('div',{style:'margin:0 0 10px 26px;padding:10px;border:1px dashed var(--line);border-radius:10px'}), cInS = 'width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin-top:6px';
+    oc.appendChild(oMsg); sBell.appendChild(oc);
+    var cc = el('div'), cInS = 'width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin-top:6px';
     cc.appendChild(el('b',{text:'📷 '+SL('Instagram Reel के लिए वीडियो की जगह (Cloudinary, मुफ़्त)','Video space for Instagram Reels (Cloudinary, free)') + (meta.cldName && meta.cldPreset ? ' ✅' : '')}));
     cc.appendChild(el('p',{'class':'muted small',style:'margin:4px 0',text:SL('Instagram वीडियो को एक सार्वजनिक लिंक से खुद उठाता है। cloudinary.com पर मुफ़्त खाता बनाएँ → Settings → Upload → Upload presets → Add → Signing mode: Unsigned → Save। फिर Cloud name और preset का नाम यहाँ डालें (ये पासवर्ड नहीं हैं)।','Instagram fetches the video from a public link. Make a free account at cloudinary.com → Settings → Upload → Upload presets → Add → Signing mode: Unsigned → Save. Then enter the cloud name and the preset name here (they are not passwords).')}));
     var cN = el('input',{type:'text','aria-label':'Cloud name',placeholder:'Cloud name',autocomplete:'off',value:meta.cldName||'',style:cInS}), cP = el('input',{type:'text','aria-label':'Upload preset',placeholder:'Upload preset (Unsigned)',autocomplete:'off',value:meta.cldPreset||'',style:cInS}), cM = el('p',{'class':'msg'});
@@ -2223,18 +2264,17 @@ function drawSocial(main){
       var fd = new FormData(); fd.append('file', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'); fd.append('upload_preset', pr);
       fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(n) + '/image/upload', {method:'POST', body:fd}).then(function(r){ return r.json(); }).then(function(j){ if (!j || j.error || !j.secure_url) throw new Error((j && j.error && j.error.message) || 'error');
         return metaRef().set({cldName:n, cldPreset:pr},{merge:true}); }).then(function(){ cM.textContent = SL('चल रहा है, सेव हो गया ✓','Works, saved ✓'); cM.className = 'msg ok'; }, function(e){ cM.textContent = SL('नहीं चला: ','Did not work: ') + (e.message || e); cM.className = 'msg err'; }); }}) ]));
-    cc.appendChild(cM); card.appendChild(cc);
-    card.appendChild(chk('fb', SL('Facebook पेज पर पोस्ट','Post on Facebook Page')));
-    card.appendChild(chk('ig', SL('Instagram पर पोस्ट','Post on Instagram')));
-    card.appendChild(el('div',{'class':'field',style:'max-width:260px;margin-top:8px'},[ el('label',{text:SL('कितने पीस बचने पर पोस्ट हो','Post when pieces left are at or below')}),
+    cc.appendChild(cM); sCld.appendChild(cc);
+    sPost.appendChild(chk('fb', SL('Facebook पेज पर पोस्ट','Post on Facebook Page')));
+    sPost.appendChild(chk('ig', SL('Instagram पर पोस्ट','Post on Instagram')));
+    sPost.appendChild(el('div',{'class':'field',style:'max-width:260px;margin-top:8px'},[ el('label',{text:SL('कितने पीस बचने पर पोस्ट हो','Post when pieces left are at or below')}),
       el('input',{inputmode:'numeric',value:meta.low||3,onchange:function(e){ metaRef().set({low:Math.max(1, parseInt(e.target.value,10)||3)},{merge:true}); }}) ]));
-    card.appendChild(el('p',{'class':'muted small',text:SL('हर सामान एक बार "नया माल" के रूप में पोस्ट होता है (3+ फ़ोटो हों तो वीडियो बनकर; वीडियो जितना लंबा, बनने में उतना ही समय, यानी 1 मिनट वाला 1 मिनट में)। कम स्टॉक वाली पोस्ट दोबारा तभी होगी जब स्टॉक बढ़ाकर फिर कम हो। अपने-आप पोस्ट तभी होती है जब यह Admin खुला हो (ऑर्डर मंज़ूर करते या सामान सेव करते समय)।','Each item is posted once as a new arrival (as a video when it has 3+ photos; a video takes as long to make as it lasts, so a 1-minute video takes 1 minute). A low-stock post repeats only after you restock and it runs low again. Auto-posting runs while this Admin is open (when you save items or accept orders).')}));
-    card.appendChild(el('div',{'class':'row'},[ el('button',{'class':'btn b-line b-sm',type:'button',text:SL('कनेक्शन हटाएँ','Disconnect'),onclick:function(){ if (confirm(SL('Facebook/Instagram कनेक्शन हटाएँ?','Disconnect Facebook/Instagram?'))) metaRef().set({pageToken:'', pageId:'', igId:''},{merge:true}); }}) ]));
+    sPost.appendChild(el('p',{'class':'muted small',text:SL('हर सामान एक बार "नया माल" के रूप में पोस्ट होता है (3+ फ़ोटो हों तो वीडियो बनकर; वीडियो जितना लंबा, बनने में उतना ही समय, यानी 1 मिनट वाला 1 मिनट में)। कम स्टॉक वाली पोस्ट दोबारा तभी होगी जब स्टॉक बढ़ाकर फिर कम हो। अपने-आप पोस्ट तभी होती है जब यह Admin खुला हो (ऑर्डर मंज़ूर करते या सामान सेव करते समय)।','Each item is posted once as a new arrival (as a video when it has 3+ photos; a video takes as long to make as it lasts, so a 1-minute video takes 1 minute). A low-stock post repeats only after you restock and it runs low again. Auto-posting runs while this Admin is open (when you save items or accept orders).')}));
+    sCon.appendChild(el('div',{'class':'row'},[ el('button',{'class':'btn b-line b-sm',type:'button',text:SL('कनेक्शन हटाएँ','Disconnect'),onclick:function(){ if (confirm(SL('Facebook/Instagram कनेक्शन हटाएँ?','Disconnect Facebook/Instagram?'))) metaRef().set({pageToken:'', pageId:'', igId:''},{merge:true}); }}) ]));
     var rq = meta.reelQueue || [];
     if (rq.length){
-      card.appendChild(el('h4',{style:'margin:14px 0 6px',text:'🎬 '+SL('Instagram पर भेजनी बाक़ी Reels','Reels still to go to Instagram')}));
-      card.appendChild(el('p',{'class':'muted small',style:'margin:0 0 6px',text:SL('Instagram ने मना किया था; Admin खुला रहने पर ये अपने-आप फिर भेजी जाती हैं (लगभग 1 दिन तक), फिर भी न जाएँ तो फ़ोटो वाली पोस्ट जाती है।','Instagram refused these; while Admin is open they are sent again by themselves (for about a day); if still refused, a photo post goes instead.')}));
-      rq.forEach(function(j){ card.appendChild(el('div',{'class':'small',style:'padding:5px 0;border-bottom:1px dashed var(--line)'},[
+      sWait.appendChild(el('p',{'class':'muted small',style:'margin:0 0 6px',text:SL('Instagram ने मना किया था; Admin खुला रहने पर ये अपने-आप फिर भेजी जाती हैं (लगभग 1 दिन तक), फिर भी न जाएँ तो फ़ोटो वाली पोस्ट जाती है।','Instagram refused these; while Admin is open they are sent again by themselves (for about a day); if still refused, a photo post goes instead.')}));
+      rq.forEach(function(j){ sWait.appendChild(el('div',{'class':'small',style:'padding:5px 0;border-bottom:1px dashed var(--line)'},[
         el('b',{text:(j.code||'')+' '+(j.name||'')}), ' · '+SL('कोशिश ','tries ')+((j.tries||0)+1)+(j.next?' · '+SL('अगली ','next ')+when(j.next):''),
         el('div',{style:'color:var(--warn)',text:j.err||''}),
         el('div',{'class':'row',style:'margin-top:4px'},[ el('button',{'class':'btn b-sm b-gold',type:'button',text:'↻ '+SL('अभी भेजें','Send now'),onclick:function(e){ e.target.disabled = true; e.target.textContent = '…'; reelRetry(j.fbVid); }}),
@@ -2242,8 +2282,7 @@ function drawSocial(main){
     }
     var log = meta.log || [];
     if (log.length){
-      card.appendChild(el('h4',{style:'margin:14px 0 6px',text:SL('हाल की पोस्ट','Recent posts')}));
-      log.slice(0, 12).forEach(function(g){ card.appendChild(el('div',{'class':'small',style:'padding:5px 0;border-bottom:1px dashed var(--line)'},[
+      log.slice(0, 12).forEach(function(g){ sLog.appendChild(el('div',{'class':'small',style:'padding:5px 0;border-bottom:1px dashed var(--line)'},[
         el('b',{text:(g.ok?'✅ ':'⚠ ')+(g.video?'🎬 ':'')+(g.kind==='low'?SL('कम स्टॉक','Low stock'):SL('नया माल','New'))+' · '}), (g.code||'')+' '+(g.name||'')+' · '+when(g.at),
         g.ok ? el('span',null,[ g.fb ? el('a',{href:'https://facebook.com/'+g.fb,target:'_blank',text:' FB'}) : null, g.ig ? el('span',{text:' · IG ✓'}) : null, g.err ? el('div',{style:'color:var(--warn)',text:g.err}) : null ]) : el('div',{style:'color:var(--bad)',text:g.err||''}) ])); });
     }
