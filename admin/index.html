@@ -828,7 +828,7 @@ function editProduct(p0){
     var bellB = isNew ? null : el('button',{'class':'btn b-line',type:'button',text:'🔔 '+SL('ग्राहकों को सूचना','Notify customers'),onclick:function(){ keep(); notifyDialog(p); }});
     var bnrB = isNew || !(p.photos||[]).length ? null : el('button',{'class':'btn b-line',type:'button',text:'🖼 '+SL('इसका बैनर / विज्ञापन','Banner / ad for this'),onclick:function(){ keep(); close(); productBanner(p); }});
     var vidB = isNew || (p.photos||[]).length < 2 ? null : el('button',{'class':'btn b-line',type:'button',text:'🎬 '+SL('वीडियो बनाएँ','Make video'),onclick:function(){ keep(); videoDialog(p); }});
-    box.appendChild(el('div',{'class':'row'},[ save, postB, vidB, bnrB, bellB, isNew ? null : el('button',{'class':'btn b-bad',type:'button',text:L('हटाएँ'),onclick:function(){ if (confirm(p.name+L(' हटाएँ?'))) db.collection('products').doc(p.id).delete().then(close); }}), el('button',{'class':'btn b-line',type:'button',text:L('रद्द'),onclick:close}) ]));
+    box.appendChild(el('div',{'class':'row'},[ save, postB, vidB, bnrB, bellB, isNew ? null : el('button',{'class':'btn b-bad',type:'button',text:L('हटाएँ'),onclick:function(){ if (confirm(p.name+L(' हटाएँ?'))) db.collection('products').doc(p.id).delete().then(close); }}), el('button',{'class':'btn b-line',type:'button',text:SL('रद्द','Cancel'),onclick:close}) ]));
     box.appendChild(msg);
     ['e-unit','e-sizes'].forEach(function(id){ var n = document.getElementById(id); if (n) n.addEventListener('change', function(){ keep(); render(); }); });
   }
@@ -1206,7 +1206,7 @@ function bannerMaker(init){
         .then(function(){ msg.textContent = SL('बैनर लग गया ✓ वेबसाइट पर सबसे पहले दिखेगा','Banner is live ✓ It shows first on the website'); msg.className = 'msg ok'; setTimeout(close, 900); }, function(e){ save.disabled = false; msg.textContent = e.message; msg.className = 'msg err'; });
     }});
     var dl = el('button',{'class':'btn b-line',type:'button',text:'⬇ '+SL('फ़ोटो डाउनलोड (WhatsApp स्टेटस)','Download picture (WhatsApp status)'),onclick:function(){ var a = el('a',{href:bannerJpeg(Object.assign({}, o, {photos:imgs})),download:'banner-'+o.theme+'.jpg'}); document.body.appendChild(a); a.click(); a.remove(); }});
-    box.appendChild(el('div',{'class':'row'},[ save, dl, el('button',{'class':'btn b-line',type:'button',text:L('रद्द'),onclick:close}) ])); box.appendChild(msg);
+    box.appendChild(el('div',{'class':'row'},[ save, dl, el('button',{'class':'btn b-line',type:'button',text:SL('रद्द','Cancel'),onclick:close}) ])); box.appendChild(msg);
     redrawCv();
   }
   if (o.theme !== 'brand' && !o.title) setText(true); else setText(false);
@@ -1305,7 +1305,7 @@ function editBundle(b0){
       comboImage(b.items.map(function(it){ return P(it.pid); }).filter(Boolean), b.price, sum()).then(function(img){ b.img = img; b.updated = now(); return db.collection('config').doc('bundle_' + b.id).set(b); })
         .then(function(){ msg.textContent = L('सेव हो गया ✓'); msg.className = 'msg ok'; setTimeout(close, 600); }, function(e){ save.disabled = false; msg.textContent = e.message; msg.className = 'msg err'; });
     }});
-    box.appendChild(el('div',{'class':'row'},[ save, el('button',{'class':'btn b-line',type:'button',text:L('रद्द'),onclick:close}) ])); box.appendChild(msg);
+    box.appendChild(el('div',{'class':'row'},[ save, el('button',{'class':'btn b-line',type:'button',text:SL('रद्द','Cancel'),onclick:close}) ])); box.appendChild(msg);
   }
   render();
 }
